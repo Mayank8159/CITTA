@@ -14,7 +14,7 @@ export default function Home() {
   return <div className="landing">
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-content">
-        <div className="eyebrow"><span className="outlined-dot"/> AN EXPERIMENTAL COGNITIVE ARCHITECTURE</div>
+        <div className="eyebrow"><span className="hero-name" lang="pi-Deva" title="Citta">चित्त</span> AN EXPERIMENTAL COGNITIVE ARCHITECTURE</div>
         <h1 id="hero-title">Intelligence in<br/><em>Impermanence.</em></h1>
         <p>A Buddhist-inspired research prototype exploring how perception, affect, memory, and action shape each moment of computation.</p>
         <div className="hero-actions"><Link className="button primary" href="/chat">Explore the Mind <ArrowRight size={18}/></Link><Link className="button secondary" href="/architecture"><span><span className="hero-architecture-verb">View </span>architecture</span> <ArrowUpRight size={16}/></Link></div>

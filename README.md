@@ -38,4 +38,4 @@ Set `CITTA_CHROMIUM` to a local Chromium-family executable to use an existing br
 
 A future adapter can implement `chat()` against `POST /chat`; retain the local simulator for offline labs. When the backend owns sessions, add asynchronous session state and trace reads for `GET /sessions/{id}/state` and `GET /sessions/{id}/trace`, and replace the local session removal and feedback persistence paths with calls to `DELETE /sessions/{id}` and `POST /feedback`. Use `GET /health` to represent service availability. Configure the API base URL when that adapter is introduced. The static prototype does not implement or call these endpoints.
 
-The UI uses bundled OFL-licensed DM Sans and Instrument Serif, Lucide icons, and original procedural visuals.
+The UI uses bundled OFL-licensed DM Sans and Tiro Devanagari Sanskrit, Lucide icons, and original procedural visuals. The heading typeface comes from a design for the Murty Classical Library of India and supports the Latin diacritics used for Pāli transliteration. [Tiro Typeworks](https://www.tiro.com/fonts/tiro-devanagari-sanskrit)

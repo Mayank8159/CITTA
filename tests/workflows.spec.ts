@@ -93,6 +93,14 @@ for (const [name, width, height] of [["desktop", 1440, 970], ["landscape tablet"
       await page.evaluate(() => document.fonts.ready);
       const overflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       expect(overflows, path).toBe(false);
+      if (path === "/" && width <= 1120) {
+        const lineFits = await page.locator("#hero-title em").evaluate((line) => {
+          const text = line.getBoundingClientRect();
+          const column = line.closest(".hero-content")?.getBoundingClientRect();
+          return !!column && text.left >= column.left - 1 && text.right <= column.right + 1;
+        });
+        expect(lineFits, "hero headline fits its column").toBe(true);
+      }
       if (["/", "/chat", "/mind"].includes(path) && width !== 320) {
         await page.screenshot({ path: info.outputPath(path === "/" ? "landing.png" : `${path.slice(1)}.png`), fullPage: true, caret: "initial" });
       }
@@ -159,4 +167,21 @@ test("tablet chat keeps its inspector visible and phone chat keeps sending in re
   await send.click();
   await expect(page.getByRole("log").getByText("There may be a few ways", { exact: false }).first()).toBeVisible();
   await expect(send).toBeInViewport({ ratio: 1 });
+});
+
+test("the display font loads for Pāli, Devanagari, and the italic headline", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('.hero-name[lang="pi-Deva"]')).toHaveText("चित्त");
+  const loaded = await page.evaluate(async () => {
+    const normal = '400 28px "Tiro Devanagari Sanskrit"';
+    const italic = 'italic 400 28px "Tiro Devanagari Sanskrit"';
+    return Promise.all([
+      document.fonts.load(normal, "Rūpa Saññā Saṅkhāra Viññāṇa"),
+      document.fonts.load(normal, "चित्त"),
+      document.fonts.load(italic, "Impermanence."),
+    ]).then((groups) => groups.map((group) => group.filter((font) => font.status === "loaded").length));
+  });
+  expect(loaded[0]).toBeGreaterThanOrEqual(2);
+  expect(loaded[1]).toBeGreaterThanOrEqual(1);
+  expect(loaded[2]).toBeGreaterThanOrEqual(1);
 });
