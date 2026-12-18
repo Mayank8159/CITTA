@@ -12,6 +12,8 @@ export const navigation = [
   ["Emotions", "/emotions"], ["Memory", "/memory"], ["Learning", "/learning"], ["Research", "/research"],
 ] as const;
 
+const tabletRoutes = new Set<string>(["/", "/chat", "/mind", "/emotions"]);
+
 export function Brand() {
   return <Link href="/" className="brand" aria-label="CITTA home"><span className="brand-mark" aria-hidden="true"/><span>CITTA</span></Link>;
 }
@@ -30,11 +32,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <header className="topbar"><div className="topbar-inner">
       <Brand/>
       <nav className="desktop-nav" aria-label="Main navigation">
-        {navigation.map(([label, href]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
+        {navigation.map(([label, href]) => <Link key={href} href={href} className={tabletRoutes.has(href) ? "tablet-link" : undefined} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
       </nav>
       <div className="header-actions">
         <Link className="icon-button" href="/settings" aria-label="Settings" aria-current={path === "/settings" ? "page" : undefined}><Settings2 size={17}/></Link>
-        <Link className="button small header-cta" href="/chat">Open workspace <ArrowUpRight size={14}/></Link>
+        <Link className="button small header-cta" href="/chat" aria-current={path === "/chat" ? "page" : undefined}>
+          <span className="header-cta-full">Open workspace</span><span className="header-cta-short">Chat</span><ArrowUpRight size={14}/>
+        </Link>
         <div className="mobile-nav"><Drawer title="Navigation" open={menuOpen} onOpenChange={setMenuOpen} trigger={<button className="icon-button" aria-label="Open navigation"><Menu size={21}/></button>}>
           <nav className="drawer-nav" aria-label="Mobile navigation">{navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? "page" : undefined}>{label}</Link>)}<Link href="/settings" onClick={() => setMenuOpen(false)}>Settings</Link></nav>
         </Drawer></div>

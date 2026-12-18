@@ -111,9 +111,9 @@ export function ChatWorkspace() {
   return <div className="chat-layout">
     <aside className="chat-sidebar" aria-label="Sessions"><Sidebar/></aside>
     <section className="chat-main" aria-labelledby="chat-title">
-      <div className="chat-toolbar"><div><div className="eyebrow"><i/> FRONTEND MOCK</div><h1 id="chat-title">Conversation</h1></div><div className="cluster">
-        <div className="chat-drawer"><Drawer title="Sessions" side="left" open={historyOpen} onOpenChange={setHistoryOpen} trigger={<button className="icon-button" aria-label="Session history"><History size={19}/></button>}><Sidebar close={() => setHistoryOpen(false)}/></Drawer></div>
-        <div className="chat-drawer"><Drawer title="State inspector" trigger={<button className="icon-button" aria-label="State inspector"><Activity size={19}/></button>}><Inspector session={session}/></Drawer></div>
+      <div className="chat-toolbar"><div><div className="eyebrow"><i/> FRONTEND MOCK</div><h1 id="chat-title">Conversation</h1></div><div className="cluster chat-toolbar-actions">
+        <div className="chat-drawer"><Drawer title="Sessions" side="left" open={historyOpen} onOpenChange={setHistoryOpen} trigger={<button className="icon-button" aria-label="Session history" title="Session history"><History size={19}/></button>}><Sidebar close={() => setHistoryOpen(false)}/></Drawer></div>
+        <div className="chat-drawer chat-drawer-inspector"><Drawer title="State inspector" trigger={<button className="icon-button" aria-label="State inspector" title="State inspector"><Activity size={19}/></button>}><Inspector session={session}/></Drawer></div>
         {session && !!session.turns.length && <Confirm title="Clear this conversation?" description="This removes the messages and feedback for this session from this browser." action={() => clearSession(session.id)} trigger={<button className="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled={busy}><Trash2 size={17}/></button>}/>}
       </div></div>
       <div className="chat-stream" role="log" aria-label="Messages">
@@ -127,7 +127,7 @@ export function ChatWorkspace() {
         <div><textarea ref={composer} aria-label="Message" placeholder="Enter a message…" value={draft} maxLength={2000} rows={2} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
         }}/><button className="button primary" aria-label="Send message" disabled={busy || !draft.trim()}><ArrowUp size={19}/></button></div>
-        <p>Scripted replies and keyword-based emotion estimates. Stored in this browser.</p>
+        <p>Scripted replies and local emotion estimates.</p>
       </form>
     </section>
     <aside className="chat-inspector" aria-label="Cognitive state"><Inspector session={session}/></aside>

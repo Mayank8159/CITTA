@@ -34,7 +34,7 @@ export function EmotionLab() {
     <PageIntro label="BOUNDED AFFECT SIMULATION" title="Emotion Lab">Adjust the incoming signal and watch six simulated affect dimensions evolve over time.</PageIntro>
     <div className="split">
       <div className="stack">
-        <section className="panel"><h2>Internal affect</h2><div className="emotion-grid"><EmotionBars values={state.affect}/><AffectMap state={state}/></div></section>
+        <section className="panel affect-panel"><h2>Internal affect</h2><div className="emotion-grid"><EmotionBars values={state.affect}/><AffectMap state={state}/></div></section>
         <section className="panel"><h2>Affect over time</h2><AffectChart transitions={transitions}/></section>
         <section className="panel"><h2>User emotion estimates</h2><p>Keyword-based estimates from the latest reply in the active conversation.</p>
           {estimate ? <EmotionBars values={estimate}/> : <p className="spaced">Send a message in Chat to see an estimate.</p>}

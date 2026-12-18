@@ -80,7 +80,7 @@ test("mobile drawers, architecture details, memory filters and settings work", a
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-for (const [name, width, height] of [["desktop", 1440, 970], ["tablet", 820, 1060], ["mobile", 390, 844], ["small mobile", 320, 730]] as const) {
+for (const [name, width, height] of [["desktop", 1440, 970], ["landscape tablet", 1024, 768], ["tablet", 820, 1060], ["portrait tablet", 768, 1024], ["mobile", 390, 844], ["small mobile", 320, 620]] as const) {
   test(`layout fits ${name}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -89,6 +89,7 @@ for (const [name, width, height] of [["desktop", 1440, 970], ["tablet", 820, 106
     for (const path of ["/", "/chat", "/mind", "/architecture", "/emotions", "/memory", "/learning", "/research", "/settings"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
       await page.evaluate(() => document.fonts.ready);
       const overflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       expect(overflows, path).toBe(false);
@@ -132,4 +133,30 @@ test("the landing Enso flows and becomes still with reduced motion", async ({ pa
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(changesBetweenFrames).toBe(false);
+});
+
+test("tablet chat keeps its inspector visible and phone chat keeps sending in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const artwork = await page.locator(".hero-art").boundingBox();
+  expect(title).not.toBeNull();
+  expect(artwork).not.toBeNull();
+  expect(title!.x + title!.width).toBeLessThan(artwork!.x);
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Chat", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Cognitive state" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Session history" })).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 540 });
+  await expect(page.getByRole("button", { name: "State inspector" })).toBeVisible();
+  const message = page.getByRole("textbox", { name: "Message" });
+  const send = page.getByRole("button", { name: "Send message" });
+  await expect(send).toBeInViewport({ ratio: 1 });
+  await message.fill("I felt uncertain about the outcome. ".repeat(20));
+  await send.click();
+  await expect(page.getByRole("log").getByText("There may be a few ways", { exact: false }).first()).toBeVisible();
+  await expect(send).toBeInViewport({ ratio: 1 });
 });

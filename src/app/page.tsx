@@ -13,14 +13,14 @@ const cycle = [
 export default function Home() {
   return <div className="landing">
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-art"><Enso/><div className="art-label art-label-bottom"><span/> NEURAL ENSO</div></div>
       <div className="hero-content">
         <div className="eyebrow"><span className="outlined-dot"/> AN EXPERIMENTAL COGNITIVE ARCHITECTURE</div>
         <h1 id="hero-title">Intelligence in<br/><em>Impermanence.</em></h1>
-        <p>CITTA explores a mind assembled moment by moment. A Buddhist-inspired research prototype for perception, affect, memory, and action.</p>
-        <div className="hero-actions"><Link className="button primary" href="/chat">Explore the Mind <ArrowRight size={18}/></Link><Link className="button secondary" href="/architecture">View architecture <ArrowUpRight size={16}/></Link></div>
+        <p>A Buddhist-inspired research prototype exploring how perception, affect, memory, and action shape each moment of computation.</p>
+        <div className="hero-actions"><Link className="button primary" href="/chat">Explore the Mind <ArrowRight size={18}/></Link><Link className="button secondary" href="/architecture"><span><span className="hero-architecture-verb">View </span>architecture</span> <ArrowUpRight size={16}/></Link></div>
         <a className="hero-jump" href="#aggregates"><ArrowDown size={13}/> Discover the five aggregates</a>
       </div>
+      <div className="hero-art"><Enso/><div className="art-label art-label-bottom"><span/> NEURAL ENSO</div></div>
     </section>
     <div className="status-band"><div><span className="status-dot"/><span>LOCAL SIMULATION</span></div><div><Activity size={15}/> Inspectable cognitive states</div><div><Radio size={15}/> Computational affect only</div><Link href="/research">Research context <ArrowUpRight size={14}/></Link></div>
     <section className="home-section" id="aggregates">
