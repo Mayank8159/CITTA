@@ -1,0 +1,45 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Menu, Settings2 } from "lucide-react";
+import { useCitta } from "@/store/citta-store";
+import { Drawer } from "@/components/ui/primitives";
+
+export const navigation = [
+  ["Overview", "/"], ["Chat", "/chat"], ["Mind Lab", "/mind"], ["Architecture", "/architecture"],
+  ["Emotions", "/emotions"], ["Memory", "/memory"], ["Learning", "/learning"], ["Research", "/research"],
+] as const;
+
+export function Brand() {
+  return <Link href="/" className="brand" aria-label="CITTA home"><span className="brand-mark" aria-hidden="true"/><span>CITTA</span></Link>;
+}
+export function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const theme = useCitta((s) => s.settings.theme);
+  const reduced = useCitta((s) => s.settings.reducedMotion);
+  useEffect(() => { void useCitta.persist.rehydrate(); }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.motion = reduced ? "reduced" : "full";
+  }, [theme, reduced]);
+  return <>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="topbar"><div className="topbar-inner">
+      <Brand/>
+      <nav className="desktop-nav" aria-label="Main navigation">
+        {navigation.map(([label, href]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
+      </nav>
+      <div className="header-actions">
+        <Link className="icon-button" href="/settings" aria-label="Settings" aria-current={path === "/settings" ? "page" : undefined}><Settings2 size={17}/></Link>
+        <Link className="button small header-cta" href="/chat">Open workspace <ArrowUpRight size={14}/></Link>
+        <div className="mobile-nav"><Drawer title="Navigation" open={menuOpen} onOpenChange={setMenuOpen} trigger={<button className="icon-button" aria-label="Open navigation"><Menu size={21}/></button>}>
+          <nav className="drawer-nav" aria-label="Mobile navigation">{navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? "page" : undefined}>{label}</Link>)}<Link href="/settings" onClick={() => setMenuOpen(false)}>Settings</Link></nav>
+        </Drawer></div>
+      </div>
+    </div></header>
+    <main id="main">{children}</main>
+  </>;
+}

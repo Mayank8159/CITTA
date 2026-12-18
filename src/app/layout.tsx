@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "./globals.css";
+import { Shell } from "@/components/layout/shell";
+
+export const metadata: Metadata = {
+  title: { default: "CITTA | Intelligence in Impermanence", template: "%s | CITTA" },
+  description: "An experimental frontend for exploring transient cognitive states through a Buddhist-inspired engineering analogy.",
+};
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning><body><Shell>{children}</Shell></body></html>;
+}

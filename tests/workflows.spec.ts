@@ -1,0 +1,118 @@
+import { expect, test } from "@playwright/test";
+
+test("chat, regeneration, ratings, and session data persist locally", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore the Mind" }).click();
+  await page.getByRole("textbox", { name: "Message" }).fill("I failed my test");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("That sounds difficult.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Cognitive state" }).getByText("#1", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Regenerate reply" }).click();
+  await expect(page.getByText("We can slow down", { exact: false }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Copy reply" }).click();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Helpful", exact: true }).click();
+  await page.getByRole("link", { name: "Learning", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Learning Lab", exact: true })).toBeVisible();
+  await expect(page.getByText("Helpful", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.getByRole("group", { name: "Simulated reward history" })).toBeVisible();
+  await page.goto("/chat");
+  await expect(page.getByText("I failed my test", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Clear conversation" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What’s on your mind?" })).toBeVisible();
+});
+
+test("mind and emotion controls update the shared simulation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/mind");
+  await page.getByRole("combobox", { name: "Stimulus", exact: true }).selectOption("praise");
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  await expect(page.getByText("praise · Presence")).toBeVisible();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByText("praise · Dissolution")).toBeVisible();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByRole("link", { name: "Emotions", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Simulated affect history" })).toBeVisible();
+  await page.getByRole("slider", { name: /joy/i }).focus();
+  await page.keyboard.press("End");
+  await page.getByRole("button", { name: "Apply step" }).click();
+  await page.getByRole("link", { name: "Mind Lab", exact: true }).click();
+  await expect(page.getByText("Custom affect input")).toBeVisible();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByText("Step or play to create the first transition.")).toBeVisible();
+});
+
+test("mobile drawers, architecture details, memory filters and settings work", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Session history" }).click();
+  await expect(page.getByRole("dialog", { name: "Sessions" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Session history" })).toBeFocused();
+  await page.getByRole("button", { name: "State inspector" }).click();
+  await expect(page.getByRole("dialog", { name: "State inspector" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("link", { name: "Architecture", exact: true }).click();
+  await page.getByRole("button", { name: /Transformer decoder/ }).click();
+  await expect(page.getByText("Proposed, untrained.", { exact: false })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto("/memory");
+  await page.getByLabel("Memory type").selectOption("semantic");
+  await page.getByRole("searchbox", { name: "Search memory" }).fill("origination");
+  await expect(page.getByRole("heading", { name: "Dependent origination" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Dependent origination" }).click();
+  await expect(page.getByRole("heading", { name: "No matching records" })).toBeVisible();
+  await page.getByRole("button", { name: "Restore examples" }).click();
+  await expect(page.getByRole("heading", { name: "Dependent origination" })).toBeVisible();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Warm ivory" }).click();
+  await page.getByRole("switch", { name: /Reduce motion/ }).check();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+  await page.getByRole("button", { name: "Reset mock data" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+for (const [name, width, height] of [["desktop", 1440, 970], ["tablet", 820, 1060], ["mobile", 390, 844], ["small mobile", 320, 730]] as const) {
+  test(`layout fits ${name}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    for (const path of ["/", "/chat", "/mind", "/architecture", "/emotions", "/memory", "/learning", "/research", "/settings"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const overflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+      expect(overflows, path).toBe(false);
+      if (["/", "/chat", "/mind"].includes(path) && width !== 320) {
+        await page.screenshot({ path: info.outputPath(path === "/" ? "landing.png" : `${path.slice(1)}.png`), fullPage: true, caret: "initial" });
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+
+test("Mind Lab renders a particle field and honors reduced motion", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/mind");
+  const field = page.getByRole("region", { name: "Cognitive field" });
+  const supportsWebGL = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (supportsWebGL) {
+    await expect(field.locator("canvas[data-engine]")).toBeVisible();
+    await field.locator("canvas[data-engine]").hover();
+    await field.screenshot({ path: info.outputPath("particle-field.png"), caret: "initial" });
+  } else {
+    await expect(field.locator(".lab-enso canvas")).toBeVisible();
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(field.locator(".lab-enso canvas")).toBeVisible();
+});
