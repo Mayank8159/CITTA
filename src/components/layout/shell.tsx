@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, Settings2 } from "lucide-react";
+import { siteName } from "@/lib/brand";
 import { useCitta } from "@/store/citta-store";
 import { Drawer } from "@/components/ui/primitives";
 
@@ -15,7 +16,9 @@ export const navigation = [
 const tabletRoutes = new Set<string>(["/", "/chat", "/mind", "/emotions"]);
 
 export function Brand() {
-  return <Link href="/" className="brand" aria-label="CITTA home"><span className="brand-mark" aria-hidden="true"/><span>CITTA</span></Link>;
+  return <Link href="/" className="brand">
+    <span className="brand-mark" aria-hidden="true"/><span lang="sa-Deva">{siteName}</span><span className="sr-only"> home</span>
+  </Link>;
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();

@@ -18,7 +18,7 @@
   --violet: #b5a7e3;
   --focus: #2dd4bf;
   --serif: "Tiro Devanagari Sanskrit", Georgia, serif;
-  --sans: "DM Sans Variable", Arial, sans-serif;
+  --sans: "DM Sans Variable", "Tiro Devanagari Sanskrit", Arial, sans-serif;
   --mono: "Cascadia Code", Consolas, monospace;
 }
 :root[data-theme="light"] {
@@ -53,7 +53,7 @@ code, .mono { font-family: var(--mono); }
 .skip-link:focus { transform: none; }
 .topbar { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 91%, transparent); backdrop-filter: blur(16px); }
 .topbar-inner { min-height: 70px; max-width: 1500px; padding: 0 clamp(20px, 4.2vw, 68px); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 26px; letter-spacing: .105em; line-height: 1; flex: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 32px; line-height: 1.1; flex: none; }
 .brand-mark { width: 25px; height: 25px; display: inline-block; border: 1px solid var(--gold); border-right-color: transparent; border-radius: 50%; position: relative; transform: rotate(-40deg); box-shadow: 0 0 14px #d4af372b; }
 .brand-mark::after { content: ""; inset: 3px; border: 1px solid var(--gold); border-left-color: transparent; border-radius: 50%; position: absolute; opacity: .75; }
 .desktop-nav { display: flex; align-items: center; gap: clamp(11px, 1.55vw, 24px); white-space: nowrap; }
@@ -184,6 +184,7 @@ code, .mono { font-family: var(--mono); }
 .user-message p { white-space: pre-wrap; }
 .assistant-message { justify-self: start; background: var(--surface); }
 .assistant-heading { display: flex; align-items: center; gap: 8px; color: var(--gold); margin-bottom: 6px; }
+.assistant-brand { font: 21px/1.15 var(--serif); }
 .reply-actions { margin: 8px 0 0; gap: 4px; }
 .reply-actions .icon-button { min-height: 34px; width: 34px; }
 .composer { margin: auto clamp(14px, 4vw, 55px) 0; padding: 10px 0 15px; }
@@ -486,7 +487,7 @@ code, .mono { font-family: var(--mono); }
   .mind-node strong { font-size: 12px; }
   .mind-node small { font-size: 10px; }
   .mind-controls .cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .topbar .brand { font-size: 23px; gap: 7px; }
+  .topbar .brand { font-size: 29px; gap: 7px; }
   .topbar .brand-mark { width: 23px; height: 23px; }
   .topbar-inner { gap: 8px; }
   .hero-actions .button { font-size: 12px; }

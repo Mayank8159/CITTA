@@ -1,3 +1,4 @@
+import { siteName } from "@/lib/brand";
 import type { EmotionVector, MemoryRecord, PolicyAction, Stimulus } from "@/types/citta";
 
 export const stimuli: Record<Stimulus, EmotionVector> = {
@@ -19,10 +20,10 @@ export const responses: Record<Stimulus, { action: PolicyAction; estimate: Parti
 };
 
 export const topicResponses = {
-  architecture: ["CITTA models a mind-moment as a bounded state transition. Perception and memory inform a policy, which would guide a proposed decoder. This prototype illustrates the sequence with local rules.", "The architecture separates transient state, response strategy, and feedback. The current prototype lets you inspect them while the proposed decoder and learning pipeline remain research milestones."],
+  architecture: [`${siteName} models a mind-moment as a bounded state transition. Perception and memory inform a policy, which would guide a proposed decoder. This prototype illustrates the sequence with local rules.`, "The architecture separates transient state, response strategy, and feedback. The current prototype lets you inspect them while the proposed decoder and learning pipeline remain research milestones."],
   aggregates: ["The five aggregates inspire five engineering lenses: form, feeling tone, recognition, formations, and integration. The mapping is an analogy for inspecting computation.", "The analogy organizes input, valence, perception, intention, and integration. Each is represented by an inspectable part of the proposed system."],
   emotions: ["The demo represents affect with six numbers between zero and one. A persistence parameter controls how strongly the next state carries forward its previous values.", "Affect changes with an explicit weighted update. You can adjust persistence in the Emotion Lab and watch how long the previous state influences the trajectory."],
-  consciousness: ["The prototype simulates measurable changes in computational state. Those changes provide no evidence of subjective experience or artificial consciousness.", "CITTA uses consciousness-inspired information integration as an engineering analogy. It makes no claim about what, if anything, a system experiences."]
+  consciousness: ["The prototype simulates measurable changes in computational state. Those changes provide no evidence of subjective experience or artificial consciousness.", `${siteName} uses consciousness-inspired information integration as an engineering analogy. It makes no claim about what, if anything, a system experiences.`]
 } as const;
 
 export const memory: MemoryRecord[] = [

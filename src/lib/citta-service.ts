@@ -1,3 +1,4 @@
+import { siteName } from "@/lib/brand";
 import { memory, responses, stimuli, topicResponses } from "@/mocks/fixtures";
 import { emotionKeys, rewardKeys, type ChatRequest, type ChatResponse, type CognitiveState, type EmotionVector, type FeedbackRecord, type FeedbackRequest, type MemoryRecord, type PolicyAction, type PolicyDistribution, type RewardProfile, type RewardSample, type RewardWeights, type Stimulus, type Transition } from "@/types/citta";
 
@@ -70,7 +71,7 @@ export class MockCittaService implements CittaService {
     const topic = /conscious|subjective/.test(message) ? "consciousness"
       : /aggregate/.test(message) ? "aggregates"
       : /affect|emotion|persistence/.test(message) ? "emotions"
-      : /citta|mind.moment|architectur/.test(message) ? "architecture" : undefined;
+      : message.includes(siteName) || /citta|mind.moment|architectur/.test(message) ? "architecture" : undefined;
     const selected = responses[category];
     const transition = this.transition(request.previous_state, category, request.persistence);
     const replies = topic && category === "neutral" ? topicResponses[topic] : selected.replies;

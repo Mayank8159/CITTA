@@ -28,6 +28,9 @@ test("chat returns deterministic category estimates and supports alternate repli
   assert.equal(first.action, "support");
   assert.equal(first.transition_id, second.transition_id);
   assert.notEqual(first.response, second.response);
+  const branded = await service.chat({ ...request, message: "How does चित्त work?" });
+  assert.match(branded.response, /^चित्त models a mind-moment/);
+  assert.deepEqual(await service.chat({ ...request, message: "How does CITTA work?" }), branded);
   await assert.rejects(service.chat({ ...request, message: "   " }));
 });
 

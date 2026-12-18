@@ -2,6 +2,7 @@
 
 import { ArrowDownRight, ArrowRight, BrainCircuit, Database, GitBranch, ScanLine, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
 import { Drawer, PageIntro } from "@/components/ui/primitives";
+import { siteName } from "@/lib/brand";
 
 const modules = [
   { name: "Perception + memory", icon: Database, summary: "Gather signals and retrieve context.", algorithm: "Normalize input, estimate affect, then retrieve and rank relevant memory records.", interface: "Message and session context → perception signals and memory references", status: "Keyword rules and fixtures in the frontend. Learned recognition and retrieval are proposed.", dependencies: "Message input, affect estimator, working and long-term memory." },
@@ -35,7 +36,7 @@ export function Architecture() {
     <section className="panel offline-panel"><div className="eyebrow"><i/> PROPOSED OFFLINE LEARNING</div><h2>Feedback to policy review</h2>
       <div className="cycle-grid">{offline.map(({ name, text }) => <article className="panel cycle-card" key={name}><h3>{name}</h3><p>{text}</p></article>)}</div>
     </section>
-    <section className="panel"><div className="eyebrow"><ScanLine size={14}/> MIND-MOMENT ANALOGY</div><h2>Arising, Presence, Dissolution</h2><p>CITTA borrows the three phases as a computational analogy for transient states.</p>
+    <section className="panel"><div className="eyebrow"><ScanLine size={14}/> MIND-MOMENT ANALOGY</div><h2>Arising, Presence, Dissolution</h2><p><span lang="sa-Deva">{siteName}</span> borrows the three phases as a computational analogy for transient states.</p>
       <div className="cycle-grid spaced">{phases.map(([name, text]) => <article className="panel cycle-card" key={name}><h3>{name}</h3><p>{text}</p></article>)}</div>
     </section>
   </div>;

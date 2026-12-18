@@ -169,9 +169,12 @@ test("tablet chat keeps its inspector visible and phone chat keeps sending in re
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
-test("the display font loads for Pāli, Devanagari, and the italic headline", async ({ page }) => {
+test("the Devanagari name appears in navigation, metadata, and chat", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('.hero-name[lang="pi-Deva"]')).toHaveText("चित्त");
+  await expect(page).toHaveTitle("चित्त | Intelligence in Impermanence");
+  await expect(page.getByRole("banner").getByRole("link", { name: "चित्त home" })).toBeVisible();
+  await expect(page.locator("footer").getByRole("link", { name: "चित्त home" })).toBeVisible();
+  await expect(page.locator('.hero-name[lang="sa-Deva"]')).toHaveText("चित्त");
   const loaded = await page.evaluate(async () => {
     const normal = '400 28px "Tiro Devanagari Sanskrit"';
     const italic = 'italic 400 28px "Tiro Devanagari Sanskrit"';
@@ -184,4 +187,12 @@ test("the display font loads for Pāli, Devanagari, and the italic headline", as
   expect(loaded[0]).toBeGreaterThanOrEqual(2);
   expect(loaded[1]).toBeGreaterThanOrEqual(1);
   expect(loaded[2]).toBeGreaterThanOrEqual(1);
+
+  await page.getByRole("link", { name: "Explore the Mind" }).click();
+  await expect(page).toHaveTitle("Conversation | चित्त");
+  await page.getByRole("button", { name: "How does चित्त work?" }).click();
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("How does चित्त work?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.locator(".assistant-brand[lang='sa-Deva']")).toHaveText("चित्त");
+  await expect(page.getByRole("log").getByText("चित्त models a mind-moment", { exact: false }).first()).toBeVisible();
 });

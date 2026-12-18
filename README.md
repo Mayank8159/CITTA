@@ -1,4 +1,4 @@
-# CITTA
+# चित्त
 
 Cognitive Intelligence through Transient Thought Architecture is a Buddhist-inspired research frontend for inspecting perception, affect, memory, and action. Everything runs in the browser. Computed emotions and simulated mind-states provide no evidence of subjective consciousness.
 

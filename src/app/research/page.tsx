@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { AggregateCards } from "@/components/cognition/aggregates";
 import { PageIntro } from "@/components/ui/primitives";
+import { siteName } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Research" };
 const readings = [
@@ -17,7 +18,7 @@ export default function ResearchPage() {
     <PageIntro label="PROJECT AND RESEARCH" title="A mind in moments.">Cognitive Intelligence through Transient Thought Architecture is an experiment in making changes in computational state visible and testable.</PageIntro>
     <div className="split">
       <div className="stack">
-        <section className="panel stack"><h2>Philosophical inspiration</h2><p><em>Citta</em> is a Pāli term for mind, with meanings that vary by context. The five aggregates are a framework for analyzing experience. CITTA borrows its name from the former and uses the latter as engineering analogies for inputs, feeling tone, recognition, formations, and integration.</p>
+        <section className="panel stack"><h2>Philosophical inspiration</h2><p>The name <em lang="sa-Deva">{siteName}</em> comes from <em lang="pi-Latn">citta</em>, a Pāli term for mind whose meaning varies by context. The five aggregates are a framework for analyzing experience. The project uses them as engineering analogies for inputs, feeling tone, recognition, formations, and integration.</p>
           <p><strong>Impermanence</strong> informs the use of transient states. <strong>Dependent origination</strong> inspires tracing how inputs, prior affect, and context jointly condition the next state. <strong>Equanimity</strong> inspires experiments in moderating abrupt responses. The <strong>mind-moment model</strong> informs the Arising, Presence, and Dissolution cycle.</p></section>
         <section className="panel stack"><h2>Objectives and evaluation</h2><p>Trace each response to inputs, memory context, and policy choices. Evaluate affect transitions for reproducibility, boundedness, and stability. Compare response strategies against a frozen baseline using held-out scenarios and independent ratings for helpfulness, factual accuracy, emotional appropriateness, and safety.</p>
           <Link className="text-link" href="/architecture">Inspect the architecture <ArrowUpRight size={15}/></Link></section>

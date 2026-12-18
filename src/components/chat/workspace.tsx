@@ -6,12 +6,13 @@ import { Activity, ArrowUp, ArrowUpRight, AudioLines, Copy, History, MessageSqua
 import { motion } from "framer-motion";
 import { EmotionBars, Valence } from "@/components/emotions/affect";
 import { Confirm, Drawer } from "@/components/ui/primitives";
+import { siteName } from "@/lib/brand";
 import { cittaService } from "@/lib/citta-service";
 import { useCitta } from "@/store/citta-store";
 import { useMotionAllowed } from "@/hooks/use-motion";
 import type { ChatTurn, Session } from "@/types/citta";
 
-const prompts = ["How does CITTA work?", "What are the five aggregates?", "Can a simulation be conscious?"];
+const prompts = [`How does ${siteName} work?`, "What are the five aggregates?", "Can a simulation be conscious?"];
 const baseline = cittaService.initialState();
 
 function Sidebar({ close }: { close?: () => void }) {
@@ -55,6 +56,7 @@ function Turn({ turn, sessionId, latest, busy, animate, regenerate }: {
   turn: ChatTurn; sessionId: string; latest: boolean; busy: boolean; animate: boolean; regenerate: () => void;
 }) {
   const { reply } = turn;
+  const replyText = reply?.response.replace(/\bCITTA\b/g, siteName) ?? "";
   const rating = useCitta((s) => s.feedback.find((item) => item.response_id === reply?.response_id)?.rating);
   const rate = useCitta((s) => s.rate);
   const [copyStatus, setCopyStatus] = useState<{ id: string; message: string }>();
@@ -64,10 +66,10 @@ function Turn({ turn, sessionId, latest, busy, animate, regenerate }: {
   }
   return <article className="chat-turn"><div className="user-message"><span className="label">You</span><p>{turn.message}</p></div>
     {reply && <motion.div initial={animate ? { opacity: .25, y: 4 } : false} animate={{ opacity: 1, y: 0 }} className="assistant-message">
-      <div className="assistant-heading"><AudioLines size={16}/><span>CITTA</span><span className="label">Simulated reply</span></div>
-      <RevealedReply key={reply.response_id} text={reply.response} animate={animate}/>
+      <div className="assistant-heading"><AudioLines size={16}/><span className="assistant-brand" lang="sa-Deva">{siteName}</span><span className="label">Simulated reply</span></div>
+      <RevealedReply key={reply.response_id} text={replyText} animate={animate}/>
       <div className="cluster reply-actions">
-        <button className="icon-button" title="Copy reply" aria-label="Copy reply" onClick={() => void copy(reply.response_id, reply.response)}><Copy size={15}/></button>
+        <button className="icon-button" title="Copy reply" aria-label="Copy reply" onClick={() => void copy(reply.response_id, replyText)}><Copy size={15}/></button>
         <button className="icon-button" title="Helpful" aria-label="Helpful" aria-pressed={rating === "up"} onClick={() => rate({ session_id: sessionId, response_id: reply.response_id, rating: "up" })}><ThumbsUp size={15}/></button>
         <button className="icon-button" title="Not helpful" aria-label="Not helpful" aria-pressed={rating === "down"} onClick={() => rate({ session_id: sessionId, response_id: reply.response_id, rating: "down" })}><ThumbsDown size={15}/></button>
         {latest && <button className="icon-button" title="Regenerate reply" aria-label="Regenerate reply" disabled={busy} onClick={regenerate}><RotateCcw size={15}/></button>}

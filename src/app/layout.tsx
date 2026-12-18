@@ -4,9 +4,10 @@ import "@fontsource/tiro-devanagari-sanskrit/400.css";
 import "@fontsource/tiro-devanagari-sanskrit/400-italic.css";
 import "./globals.css";
 import { Shell } from "@/components/layout/shell";
+import { siteName } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: { default: "CITTA | Intelligence in Impermanence", template: "%s | CITTA" },
+  title: { default: `${siteName} | Intelligence in Impermanence`, template: `%s | ${siteName}` },
   description: "An experimental frontend for exploring transient cognitive states through a Buddhist-inspired engineering analogy.",
 };
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
