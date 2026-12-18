@@ -116,3 +116,20 @@ test("Mind Lab renders a particle field and honors reduced motion", async ({ pag
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(field.locator(".lab-enso canvas")).toBeVisible();
 });
+
+test("the landing Enso flows and becomes still with reduced motion", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const enso = page.getByRole("img", { name: /golden Enso/ }).locator("canvas");
+  await enso.scrollIntoViewIfNeeded();
+  const changesBetweenFrames = () => enso.evaluate(async (canvas: HTMLCanvasElement) => {
+    const before = canvas.toDataURL();
+    for (let frame = 0; frame < 8; frame++) await new Promise(requestAnimationFrame);
+    return canvas.toDataURL() !== before;
+  });
+  await expect.poll(changesBetweenFrames).toBe(true);
+  await enso.screenshot({ path: info.outputPath("golden-sweep.png"), caret: "initial" });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(changesBetweenFrames).toBe(false);
+});
