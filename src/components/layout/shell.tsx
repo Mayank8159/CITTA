@@ -23,9 +23,10 @@ export function Brand() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const error=useCitta(s=>s.error);
   const theme = useCitta((s) => s.settings.theme);
   const reduced = useCitta((s) => s.settings.reducedMotion);
-  useEffect(() => { void useCitta.persist.rehydrate(); }, []);
+  useEffect(() => { void Promise.resolve(useCitta.persist.rehydrate()).then(()=>useCitta.getState().init()); }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";
@@ -47,6 +48,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Drawer></div>
       </div>
     </div></header>
-    <main id="main">{children}</main>
+    <main id="main">{path!=="/chat" && error && <p role="alert" className="rose">{error}</p>}{children}</main>
   </>;
 }

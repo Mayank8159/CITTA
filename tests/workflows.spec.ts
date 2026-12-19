@@ -1,29 +1,35 @@
 import { expect, test } from "@playwright/test";
 
-test("chat, regeneration, ratings, and session data persist locally", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await page.getByRole("link", { name: "Explore the Mind" }).click();
-  await page.getByRole("textbox", { name: "Message" }).fill("I failed my test");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByText("That sounds difficult.", { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Cognitive state" }).getByText("#1", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Regenerate reply" }).click();
-  await expect(page.getByText("We can slow down", { exact: false }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Copy reply" }).click();
-  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Helpful", exact: true }).click();
-  await page.getByRole("link", { name: "Learning", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Learning Lab", exact: true })).toBeVisible();
-  await expect(page.getByText("Helpful", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Run simulation" }).click();
-  await expect(page.getByRole("group", { name: "Simulated reward history" })).toBeVisible();
+test("live mobile chat, isolation, regeneration, feedback and restore",async({page,browser})=>{
+  await page.setViewportSize({width:390,height:844});
   await page.goto("/chat");
-  await expect(page.getByText("I failed my test", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Clear conversation" }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "What’s on your mind?" })).toBeVisible();
+  await expect(page.getByText(/CITTA small . [a-f0-9]/i)).toBeVisible();
+  const box=page.getByRole("textbox",{name:"Message"});
+  await box.fill("What is 7 + 5?");
+  await box.press("Enter");
+  await expect(page.locator(".assistant-message")).toContainText("12");
+  await expect(box).toBeEditable();
+  const id=await page.evaluate(()=>JSON.parse(localStorage.getItem("citta-small-v1")!).state.activeId);
+  const other=await browser.newPage();
+  await other.goto(new URL("/chat",page.url()).href);
+  for(const op of ["get","delete","chat","feedback","regenerate"]){
+    expect(await other.evaluate(async body=>(await fetch("/api/citta",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).status,{op,id})).toBe(403);
+  }
+  await other.close();
+  await box.fill("And plus 3?");
+  await box.press("Enter");
+  await expect(page.locator(".assistant-message")).toHaveCount(2);
+  await page.getByLabel("Regenerate reply").click();
+  await expect(box).toBeEditable();
+  await expect(page.locator(".composer").getByRole("alert")).toHaveCount(0,{timeout:2000});
+  await page.getByLabel("Helpful",{exact:true}).last().click();
+  await expect(page.getByLabel("Helpful",{exact:true}).last()).toHaveAttribute("aria-pressed","true");
+  await page.reload();
+  await expect(page.locator(".assistant-message")).toHaveCount(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByLabel("Clear conversation").click();
+  await page.getByRole("button",{name:"Confirm",exact:true}).click();
+  await expect(page.locator(".assistant-message")).toHaveCount(0);
 });
 
 test("mind and emotion controls update the shared simulation", async ({ page }) => {
@@ -31,9 +37,9 @@ test("mind and emotion controls update the shared simulation", async ({ page }) 
   await page.goto("/mind");
   await page.getByRole("combobox", { name: "Stimulus", exact: true }).selectOption("praise");
   await page.getByRole("button", { name: "Step", exact: true }).click();
-  await expect(page.getByText("praise · Presence")).toBeVisible();
+  await expect(page.locator(".mind-history li").first()).toBeVisible();
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.getByText("praise · Dissolution")).toBeVisible();
+  await expect(page.locator(".mind-history li").nth(1)).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("link", { name: "Emotions", exact: true }).click();
   await expect(page.getByRole("group", { name: "Simulated affect history" })).toBeVisible();
@@ -41,7 +47,7 @@ test("mind and emotion controls update the shared simulation", async ({ page }) 
   await page.keyboard.press("End");
   await page.getByRole("button", { name: "Apply step" }).click();
   await page.getByRole("link", { name: "Mind Lab", exact: true }).click();
-  await expect(page.getByText("Custom affect input")).toBeVisible();
+  await expect(page.locator(".mind-history li").first()).toBeVisible();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByText("Step or play to create the first transition.")).toBeVisible();
 });
@@ -59,23 +65,17 @@ test("mobile drawers, architecture details, memory filters and settings work", a
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Architecture", exact: true }).click();
   await page.getByRole("button", { name: /Transformer decoder/ }).click();
-  await expect(page.getByText("Proposed, untrained.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Conceptual description", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/memory");
-  await page.getByLabel("Memory type").selectOption("semantic");
-  await page.getByRole("searchbox", { name: "Search memory" }).fill("origination");
-  await expect(page.getByRole("heading", { name: "Dependent origination" })).toBeVisible();
-  await page.getByRole("button", { name: "Delete Dependent origination" }).click();
-  await expect(page.getByRole("heading", { name: "No matching records" })).toBeVisible();
-  await page.getByRole("button", { name: "Restore examples" }).click();
-  await expect(page.getByRole("heading", { name: "Dependent origination" })).toBeVisible();
+  await expect(page.getByLabel("Search messages")).toBeVisible();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Warm ivory" }).click();
   await page.getByRole("switch", { name: /Reduce motion/ }).check();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
-  await page.getByRole("button", { name: "Reset mock data" }).click();
+  await page.getByRole("button", { name: "Reset preferences" }).click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
@@ -165,7 +165,7 @@ test("tablet chat keeps its inspector visible and phone chat keeps sending in re
   await expect(send).toBeInViewport({ ratio: 1 });
   await message.fill("I felt uncertain about the outcome. ".repeat(20));
   await send.click();
-  await expect(page.getByRole("log").getByText("There may be a few ways", { exact: false }).first()).toBeVisible();
+  await expect(page.locator(".assistant-message")).toBeVisible();
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
@@ -194,5 +194,5 @@ test("the Devanagari name appears in navigation, metadata, and chat", async ({ p
   await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("How does चित्त work?");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.locator(".assistant-brand[lang='sa-Deva']")).toHaveText("चित्त");
-  await expect(page.getByRole("log").getByText("चित्त models a mind-moment", { exact: false }).first()).toBeVisible();
+  await expect(page.locator(".assistant-message")).toBeVisible();
 });

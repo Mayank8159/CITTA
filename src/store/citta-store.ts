@@ -2,22 +2,20 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { cittaService } from "@/lib/citta-service";
-import type { EmotionVector, FeedbackRecord, FeedbackRequest, RewardSample, RewardWeights, Session, Stimulus, Transition } from "@/types/citta";
+import { api, ApiError } from "@/lib/citta-service";
+import type { ChatResponse, CognitiveState, EmotionVector, FeedbackRecord, FeedbackRequest, RewardSample, RewardWeights, Session, Stimulus, Transition } from "@/types/citta";
 
 type Settings = { theme: "dark" | "light"; reducedMotion: boolean; typing: boolean; persistence: number; speed: number };
 const defaults: Settings = { theme: "dark", reducedMotion: false, typing: true, persistence: .65, speed: 1 };
 export const defaultWeights: RewardWeights = { helpfulness: .8, "factual accuracy": .9, "emotional appropriateness": .65, safety: 1 };
-const makeId = () => Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4)), (value) => value.toString(16).padStart(8, "0")).join("");
-const makeSession = (): Session => ({ id: makeId(), title: "New conversation", turns: [] });
 const defaultData = () => ({
   settings: defaults, sessions: [] as Session[], activeId: null as string | null,
-  feedback: [] as FeedbackRecord[], hiddenMemory: [] as string[], transitions: [] as Transition[],
+  feedback: [] as FeedbackRecord[], hiddenMemory: [] as string[], transitions: [] as Omit<Transition,"previous">[],
   stimulus: "neutral" as Stimulus, weights: defaultWeights, rewards: [] as RewardSample[],
 });
 type Store = ReturnType<typeof defaultData> & {
   updateSettings: (settings: Partial<Settings>) => void;
-  newSession: () => string;
+  busy:boolean; error:string; status:string; init:()=>void; baseline?:CognitiveState; presets?:Record<Stimulus,EmotionVector>; newSession:()=>void;
   selectSession: (id: string) => void;
   clearSession: (id: string) => void;
   clearSessions: () => void;
@@ -34,57 +32,94 @@ type Store = ReturnType<typeof defaultData> & {
   resetTraining: () => void;
   resetAll: () => void;
 };
-const pending = new Set<string>();
-export const useCitta = create<Store>()(persist((set, get) => ({
-  ...defaultData(),
-  updateSettings: (update) => set(({ settings }) => ({ settings: { ...settings, ...update } })),
-  newSession: () => {
-    const session = makeSession();
-    set(({ sessions }) => ({ sessions: [session, ...sessions], activeId: session.id }));
-    return session.id;
-  },
-  selectSession: (activeId) => set({ activeId }),
-  clearSession: (id) => set(({ sessions, feedback }) => ({
-    sessions: sessions.map((session) => session.id === id ? { ...session, turns: [], title: "New conversation" } : session),
-    feedback: feedback.filter((record) => record.session_id !== id),
-  })),
-  clearSessions: () => set({ sessions: [], activeId: null, feedback: [] }),
-  send: async (message, sessionId) => {
-    const value = message.trim().slice(0, 2000);
-    if (!value) return;
-    const id = sessionId ?? get().newSession();
-    const session = get().sessions.find((item) => item.id === id);
-    if (!session || pending.has(id)) return;
-    const previous = session.turns.at(-1)?.reply?.transition.current ?? cittaService.initialState();
-    pending.add(id);
-    try {
-      const reply = await cittaService.chat({ session_id: id, message: value, previous_state: previous, variant: 0, persistence: get().settings.persistence });
-      set(({ sessions }) => ({ sessions: sessions.map((item) => item === session
-        ? { ...item, title: item.turns.length ? item.title : value.slice(0, 42), turns: [...item.turns, { id: makeId(), message: value, reply, variant: 0 }] } : item) }));
-    } finally { pending.delete(id); }
-  },
-  regenerate: async (id, turnId) => {
-    const session = get().sessions.find((item) => item.id === id);
-    const turn = session?.turns.at(-1);
-    if (!session || !turn?.reply || turn.id !== turnId || pending.has(id)) return;
-    pending.add(id);
-    try {
-      const variant = turn.variant + 1;
-      const reply = await cittaService.chat({ session_id: id, message: turn.message, previous_state: turn.reply.transition.previous, variant, persistence: get().settings.persistence });
-      set(({ sessions }) => ({ sessions: sessions.map((item) => item === session
-        ? { ...item, turns: [...item.turns.slice(0, -1), { ...turn, reply, variant }] } : item) }));
-    } finally { pending.delete(id); }
-  },
-  rate: (request) => set(({ feedback }) => ({ feedback: [cittaService.submitFeedback(request), ...feedback.filter((item) => item.response_id !== request.response_id)].slice(0, 200) })),
-  hideMemory: (id) => set(({ hiddenMemory }) => ({ hiddenMemory: [...hiddenMemory, id] })),
-  resetMemory: () => set({ hiddenMemory: [] }),
-  setStimulus: (stimulus) => set({ stimulus }),
-  step: (value) => set(({ transitions, settings, stimulus }) => ({
-    transitions: [...transitions, cittaService.transition(transitions.at(-1)?.current ?? cittaService.initialState(), value ?? stimulus, settings.persistence)].slice(-60),
-  })),
-  resetSimulation: () => set({ transitions: [] }),
-  setWeights: (weights) => set({ weights, rewards: [] }),
-  train: (steps) => set(({ weights }) => ({ rewards: cittaService.train(weights, steps) })),
-  resetTraining: () => set({ weights: defaultWeights, rewards: [] }),
-  resetAll: () => set(defaultData()),
-}), { name: "citta-local-v1", skipHydration: true }));
+export const useCitta = create<Store>()(persist((set,get)=>{
+  const forget=(id:string)=>set(s=>({sessions:s.sessions.filter(x=>x.id!==id),
+    activeId:s.activeId===id?null:s.activeId,feedback:s.feedback.filter(x=>x.session_id!==id)}));
+  async function refresh(id:string){
+    try{
+      const session=await api<Session>("get",{id});
+      set(s=>({sessions:s.sessions.map(x=>x.id===id?session:x)}));
+    }catch(e){
+      if(e instanceof ApiError && [403,404].includes(e.status)) forget(id);
+      throw e;
+    }
+  }
+  async function run(task:()=>Promise<void>){
+    if(get().busy) return;
+    set({busy:true,error:""});
+    try{await task()}
+    catch(e){
+      set({error:e instanceof Error?e.message:"Request failed."});
+      if(e instanceof ApiError && (e.status===409 || e.status>=500 || e.status===404)){
+        const id=get().activeId;
+        if(id) await refresh(id).catch(()=>set({error:"Refresh the conversation before sending again."}));
+      }
+    }finally{set({busy:false})}
+  }
+  async function createSession(){
+    const session=await api<Session>("create");
+    set(s=>({sessions:[session,...s.sessions],activeId:session.id}));
+    return session;
+  }
+  async function submit(message:string,id?:string,turnId?:string){
+    if(get().busy) throw Error("Please wait.");
+    await run(async()=>{
+      const session=id?get().sessions.find(x=>x.id===id):await createSession();
+      if(!session) throw new ApiError(404);
+      const last=session.turns.at(-1);
+      if(turnId && last?.reply?.response_id!==turnId) throw new ApiError(409);
+      const variant=turnId && last?last.variant+1:0;
+      const step=turnId?last?.reply?.transition.previous.step:last?.reply?.transition.current.step ?? 0;
+      const reply=await api<ChatResponse>(turnId?"regenerate":"chat",{message,id:session.id,
+        variant,step,persistence:get().settings.persistence});
+      const turns=turnId?session.turns.slice(0,-1):session.turns;
+      const updated={...session,title:turns.length?session.title:message.slice(0,50),
+        turns:[...turns,{id:reply.response_id,message,reply,variant}]};
+      set(s=>({sessions:s.sessions.map(x=>x.id===session.id?updated:x)}));
+      await refresh(session.id).catch(()=>set({error:"Reply saved. Reopen to synchronize history."}));
+    });
+    if(get().error && !get().error.startsWith("Reply saved")) throw Error(get().error);
+  }
+  return {
+    ...defaultData(),busy:false,error:"",status:"Checking availability...",
+    init:()=>{
+      set({error:""});
+      void api<{ready:boolean;version:string;profile:string}>("ready").then(r=>set({status:r.ready?"CITTA "+(r.profile==="small"?"Small":r.profile)+" · "+r.version:"Unavailable"})).catch(()=>set({status:"Unavailable"}));
+      void api<CognitiveState>("initial").then(baseline=>set({baseline})).catch(()=>set({error:"State unavailable."}));
+      void api<Record<Stimulus,EmotionVector>>("stimuli").then(presets=>set({presets})).catch(()=>set({error:"Stimuli unavailable."}));
+      const id=get().activeId;
+      if(id) get().selectSession(id);
+    },
+    updateSettings:update=>set(s=>({settings:{...s.settings,...update}})),
+    newSession:()=>run(createSessionAndFocus),
+    selectSession:id=>run(async()=>{await refresh(id);set({activeId:id})}),
+    clearSession:id=>run(async()=>{await api("delete",{id});forget(id)}),
+    clearSessions:()=>run(async()=>{for(const {id} of get().sessions){await api("delete",{id});forget(id)}}),
+    send:submit,
+    regenerate:(id,turnId)=>submit(get().sessions.find(s=>s.id===id)?.turns.at(-1)?.message??"",id,turnId),
+    rate:request=>run(async()=>{
+      const record=await api<FeedbackRecord>("feedback",{...request,id:request.session_id});
+      set(s=>({feedback:[record,...s.feedback.filter(x=>x.response_id!==record.response_id)]}));
+    }),
+    hideMemory:id=>set(s=>({hiddenMemory:[...s.hiddenMemory,id]})),
+    resetMemory:()=>set({hiddenMemory:[]}),
+    setStimulus:stimulus=>set({stimulus,transitions:[]}),
+    step:value=>run(async()=>{
+      const {stimulus,settings,transitions}=get();
+      const sample=await api<Omit<Transition,"previous">>("simulate",{stimulus:value??stimulus,persistence:settings.persistence});
+      if(get().transitions===transitions)set({transitions:[...transitions,sample].slice(-60)});
+    }),
+    resetSimulation:()=>set({transitions:[]}),
+    setWeights:weights=>set({weights,rewards:[]}),
+    train:steps=>run(async()=>{
+      const weights=get().weights;
+      const rewards=await api<RewardSample[]>("train",{steps,weights});
+      if(get().weights===weights)set({rewards});
+    }),
+    resetTraining:()=>set({weights:defaultWeights,rewards:[]}),
+    resetAll:()=>set({settings:defaults,transitions:[],weights:defaultWeights,rewards:[]}),
+  };
+  async function createSessionAndFocus(){await createSession()}
+},{name:"citta-small-v1",skipHydration:true,partialize:({settings,sessions,activeId,feedback})=>({
+  settings,activeId,feedback,sessions:sessions.map(({id,title})=>({id,title,turns:[]}))
+})}));

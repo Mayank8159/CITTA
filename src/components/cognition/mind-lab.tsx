@@ -9,7 +9,6 @@ import { PageIntro, Range } from "@/components/ui/primitives";
 import { AffectChart } from "@/components/visualizations/charts";
 import { Enso } from "@/components/visualizations/enso";
 import { useClientReady, useMotionAllowed } from "@/hooks/use-motion";
-import { cittaService } from "@/lib/citta-service";
 import { useCitta } from "@/store/citta-store";
 import type { CognitiveState, Stimulus } from "@/types/citta";
 
@@ -27,7 +26,7 @@ function MindVisual({ state }: { state: CognitiveState }) {
   useEffect(() => {
     if (!motion) return;
     try {
-      const context = document.createElement("canvas").getContext("webgl2");
+          const context=document.createElement("canvas").getContext("webgl2");
       if (context) {
         context.getExtension("WEBGL_lose_context")?.loseContext();
         const frame = requestAnimationFrame(() => setAvailable(true));
@@ -45,19 +44,20 @@ function MindVisual({ state }: { state: CognitiveState }) {
   </section>;
 }
 export function MindLab() {
-  const { transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation, hiddenMemory } = useCitta();
+  const { baseline,presets,error,init,transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation } = useCitta();
   const [playing, setPlaying] = useState(false);
   const ready = useClientReady();
+  const prior=transitions.at(-2)?.current;
   const latest = transitions.at(-1);
-  const state = latest?.current ?? cittaService.initialState();
-  const context = cittaService.listMemory().find((record) => record.kind === "working" && !hiddenMemory.includes(record.id));
+  const state = latest?.current ?? baseline;
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => step(), 1150 / settings.speed);
     return () => window.clearInterval(timer);
   }, [playing, settings.speed, step]);
+  if(!state || !presets)return <div className="page"><h1>Live Mind Lab</h1>{error?<button className="button secondary" onClick={init}>Retry</button>:<p className="waiting">Loading state...</p>}</div>;
   return <div className="page">
-    <PageIntro label="LOCAL SIMULATION" title="Live Mind Lab">Inspect how a temporary cognitive state changes as signals arrive, persist, and decay.</PageIntro>
+    <PageIntro label="CITTA SMALL" title="Live Mind Lab">Inspect how a temporary cognitive state changes as signals arrive, persist, and decay.</PageIntro>
     <div className="split mind-layout">
       <div className="stack"><MindVisual state={state}/><section className="panel mind-trajectory"><h2>Affect trajectory</h2><AffectChart transitions={transitions}/></section></div>
       <div className="stack">
@@ -68,11 +68,11 @@ export function MindLab() {
             <button className="button secondary" onClick={() => step()}><SkipForward size={15}/> Step</button>
             <button className="button secondary" onClick={() => { setPlaying(false); resetSimulation(); }}><RotateCcw size={15}/> Reset</button>
           </div>
-          <label className="field">Stimulus<select aria-label="Stimulus" disabled={!ready} value={stimulus} onChange={(event) => setStimulus(event.target.value as Stimulus)}>{cittaService.getStimuli().map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
+          <label className="field">Stimulus<select aria-label="Stimulus" disabled={!ready} value={stimulus} onChange={(event) => setStimulus(event.target.value as Stimulus)}>{Object.keys(presets).map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
           <Range label="Emotional persistence" value={settings.persistence} onChange={(persistence) => updateSettings({ persistence })}/>
           <Range label="Simulation speed" value={settings.speed} min={.5} max={3} step={.1} suffix="×" onChange={(speed) => updateSettings({ speed })}/>
         </section>
-        <section className="panel mind-state"><h2>Current state</h2><dl className="data-list"><div><dt>C<sub>t</sub> / Previous</dt><dd>#{state.step} / {latest ? `#${latest.previous.step}` : "—"}</dd></div><div><dt>Phase</dt><dd>{state.phase}</dd></div><div><dt>Transition input</dt><dd>{state.context}</dd></div><div><dt>Example memory context</dt><dd>{context?.title ?? "No working records"}</dd></div><div><dt>Selected action</dt><dd>{state.action}</dd></div></dl><EmotionBars values={state.affect}/><Valence state={state}/>{latest && <details className="previous-state"><summary>Previous affect state</summary><EmotionBars values={latest.previous.affect}/></details>}</section>
+        <section className="panel mind-state"><h2>Current state</h2><dl className="data-list"><div><dt>C<sub>t</sub> / Last observed</dt><dd>#{state.step} / {prior ? `#${prior.step}` : "—"}</dd></div><div><dt>Phase</dt><dd>{state.phase}</dd></div><div><dt>Transition input</dt><dd>{state.context}</dd></div><div><dt>Selected action</dt><dd>{state.action}</dd></div></dl><EmotionBars values={state.affect}/><Valence state={state}/>{prior && <details className="previous-state"><summary>Last observed affect state</summary><EmotionBars values={prior.affect}/></details>}</section>
         <section className="panel mind-history"><h2>Transition history</h2>{latest ? <ol className="trace-list">{transitions.slice(-7).reverse().map(({ id, stimulus, current }) => <li key={id}><span>#{id}</span><span>{stimulus} · {current.phase}</span></li>)}</ol> : <p>Step or play to create the first transition.</p>}</section>
       </div>
     </div>

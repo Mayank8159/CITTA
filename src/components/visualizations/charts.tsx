@@ -19,7 +19,7 @@ function Plot({ data, lines, label }: { data: object[]; lines: { key: string; co
     <div className="chart-legend">{lines.map(({ key, color }) => <span key={key}><i style={{ background: color }}/>{key}</span>)}</div>
   </div>;
 }
-export function AffectChart({ transitions }: { transitions: Transition[] }) {
+export function AffectChart({ transitions }: { transitions: Pick<Transition,"current">[] }) {
   const data = transitions.map(({ current }) => ({ step: current.step, ...current.affect }));
   return <Plot data={data} lines={emotionKeys.map((key) => ({ key, color: emotionColors[key] }))} label="Simulated affect history"/>
 }

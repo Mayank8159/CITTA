@@ -501,3 +501,5 @@ code, .mono { font-family: var(--mono); }
   .hero-actions .button:nth-child(2) { text-transform: capitalize; }
   .mind-controls { order: -1; }
 }
+
+.assistant-message pre{overflow:auto;max-width:100%;white-space:pre;background:#0d1117;color:white;padding:1rem;border-radius:12px}.assistant-message{min-width:0;overflow-wrap:anywhere}.waiting{background:linear-gradient(100deg,transparent,#8882,transparent);background-size:200% 100%;animation:waiting 1.6s infinite}@keyframes waiting{to{background-position:-200% 0}}

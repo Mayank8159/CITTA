@@ -32,7 +32,7 @@ export type ChatResponse = {
   user_emotion: Partial<EmotionVector>;
   state: EmotionVector;
   action: PolicyAction;
-  model_version: "frontend-mock";
+  model_version: string; source?:string; routing?:{intent?:string}; reference?:unknown;
   transition: Transition;
 };
 export type FeedbackRequest = { session_id: string; response_id: string; rating: "up" | "down" };

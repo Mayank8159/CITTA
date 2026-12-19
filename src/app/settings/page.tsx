@@ -17,16 +17,16 @@ export default function SettingsPage() {
           </div>
           <Toggle label="Reduce motion" detail="Use static visuals and skip reply animations. System preferences also apply." checked={settings.reducedMotion} onChange={(reducedMotion) => updateSettings({ reducedMotion })}/>
         </section>
-        <section className="panel stack"><h2>Conversation</h2><Toggle label="Typing animation" detail="Reveal new scripted replies progressively." checked={settings.typing} onChange={(typing) => updateSettings({ typing })}/></section>
+        <section className="panel stack"><h2>Conversation</h2><Toggle label="Reply animation" detail="Fade in new replies." checked={settings.typing} onChange={(typing) => updateSettings({ typing })}/></section>
         <section className="panel stack"><h2>Simulation defaults</h2>
           <Range label="Emotional persistence" value={settings.persistence} onChange={(persistence) => updateSettings({ persistence })}/>
           <Range label="Simulation speed" value={settings.speed} min={.5} max={3} step={.1} suffix="×" onChange={(speed) => updateSettings({ speed })}/>
         </section>
       </div>
-      <section className="panel stack"><h2>Local data</h2><p>Conversations, ratings, settings, and simulations are stored on this device in the current browser.</p>
+      <section className="panel stack"><h2>Local data</h2><p>Conversations are stored on the server. This browser holds access cookies and session titles. Clearing browser data loses access.</p>
         <div className="cluster">
-          <Confirm title="Clear session history?" description="This removes all conversations and their ratings from this browser." action={clearSessions} trigger={<button className="button secondary"><Trash2 size={16}/> Clear session history</button>}/>
-          <Confirm title="Reset all local data?" description="This clears conversations and ratings, resets simulations and preferences, and restores the example memory records." action={resetAll} trigger={<button className="button danger">Reset mock data</button>}/>
+          <Confirm title="Clear session history?" description="This removes all conversations and their ratings from the server." action={clearSessions} trigger={<button className="button secondary"><Trash2 size={16}/> Clear session history</button>}/>
+          <Confirm title="Reset preferences?" description="Restore default preferences and simulation settings." action={resetAll} trigger={<button className="button danger">Reset preferences</button>}/>
         </div>
       </section>
     </div>
