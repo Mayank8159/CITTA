@@ -57,7 +57,9 @@ export async function POST(req: NextRequest) {
     }
   }
   try {
-    const upstream=await fetch(base+path,{method,body:JSON.stringify(body),cache:"no-store",
+    // Only the shared, static simulation presets can be cached.
+    const caching = op==="initial" || op==="stimuli" ? {next:{revalidate:300}} : {cache:"no-store" as const};
+    const upstream=await fetch(base+path,{method,body:JSON.stringify(body),...caching,
       redirect:"error",signal:AbortSignal.timeout(25000),
       headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"}});
     if(!upstream.ok) return fail(upstream.status);

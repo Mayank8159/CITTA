@@ -6,6 +6,15 @@ import { api, ApiError } from "@/lib/citta-service";
 import type { ChatResponse, CognitiveState, EmotionVector, FeedbackRecord, FeedbackRequest, RewardSample, RewardWeights, Session, Stimulus, Transition } from "@/types/citta";
 
 type Settings = { theme: "dark" | "light"; reducedMotion: boolean; typing: boolean; persistence: number; speed: number };
+
+async function loadLabInput<T>(op:"initial"|"stimuli"):Promise<T> {
+  try { return await api<T>(op); }
+  catch(error) {
+    if(!(error instanceof ApiError) || error.status<500) throw error;
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    return api<T>(op);
+  }
+}
 const defaults: Settings = { theme: "dark", reducedMotion: false, typing: true, persistence: .65, speed: 1 };
 export const defaultWeights: RewardWeights = { helpfulness: .8, "factual accuracy": .9, "emotional appropriateness": .65, safety: 1 };
 const defaultData = () => ({
@@ -119,14 +128,13 @@ export const useCitta = create<Store>()(persist((set,get)=>{
     }),
     init:()=>{
       set({error:""});
-      void get().checkConnection();
       const id=get().activeId;
       if(id) get().selectSession(id);
     },
     initLab:()=>{
       if(get().baseline && get().presets) return;
       set({error:""});
-      void Promise.all([api<CognitiveState>("initial"),api<Record<Stimulus,EmotionVector>>("stimuli")])
+      void Promise.all([loadLabInput<CognitiveState>("initial"),loadLabInput<Record<Stimulus,EmotionVector>>("stimuli")])
         .then(([baseline,presets])=>set({baseline,presets}))
         .catch(()=>set({error:"Simulation unavailable. Please retry."}));
     },

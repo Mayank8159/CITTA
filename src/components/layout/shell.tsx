@@ -37,22 +37,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
       useCitta.getState().init();
       setHydrated(true);
     });
+    return () => { live=false; };
+  }, []);
+  useEffect(() => {
+    if (!hydrated || path!=="/chat") return;
     const offline = () => useCitta.setState({status:"Offline"});
     const check = () => {
       if (!document.hidden && navigator.onLine) void useCitta.getState().checkConnection();
     };
+    if (navigator.onLine) check();
+    else offline();
     const timer = window.setInterval(check, 60000);
     window.addEventListener("online",check);
     window.addEventListener("offline",offline);
     document.addEventListener("visibilitychange",check);
     return () => {
-      live=false;
       clearInterval(timer);
       window.removeEventListener("online",check);
       window.removeEventListener("offline",offline);
       document.removeEventListener("visibilitychange",check);
     };
-  }, []);
+  }, [hydrated,path]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";

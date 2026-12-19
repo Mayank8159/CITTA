@@ -285,7 +285,7 @@ test("Medium model, live estimates, practice, timeline and conflict recovery",as
   });
   await box.fill("Hello");
   await box.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("Conversation changed");
+  await expect(page.locator(".composer").getByRole("alert")).toContainText("Conversation changed");
   expect(operations.filter(op=>["chat","state","get"].includes(op))).toEqual(["chat","state","get"]);
   await expect(page.locator(".assistant-message")).toHaveCount(4);
 });
