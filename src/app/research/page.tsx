@@ -22,7 +22,7 @@ export default function ResearchPage() {
           <p><strong>Impermanence</strong> informs the use of transient states. <strong>Dependent origination</strong> inspires tracing how inputs, prior affect, and context jointly condition the next state. <strong>Equanimity</strong> inspires experiments in moderating abrupt responses. The <strong>mind-moment model</strong> informs the Arising, Presence, and Dissolution cycle.</p></section>
         <section className="panel stack"><h2>Objectives and evaluation</h2><p>Trace each response to inputs, memory context, and policy choices. Evaluate affect transitions for reproducibility, boundedness, and stability. Compare response strategies against a frozen baseline using held-out scenarios and independent ratings for helpfulness, factual accuracy, emotional appropriateness, and safety.</p>
           <Link className="text-link" href="/architecture">Inspect the architecture <ArrowUpRight size={15}/></Link></section>
-        <section className="panel stack"><h2>CITTA Small</h2><p>Explore model responses, state transitions and policy simulations.</p></section>
+        <section className="panel stack"><h2>CITTA Medium v15</h2><p>Emotion-Aware Conversations · Multilingual Intelligence · Adaptive Response Generation · Contextual Memory</p></section>
       </div>
       <div className="stack">
         <section className="panel stack"><h2>What the prototype measures</h2><p>The inspector shows model outputs. Simulation results describe the chosen inputs.</p><p>Computational affect and simulated mind-states provide no evidence of subjective consciousness.</p></section>

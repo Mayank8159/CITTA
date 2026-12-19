@@ -44,7 +44,7 @@ function MindVisual({ state }: { state: CognitiveState }) {
   </section>;
 }
 export function MindLab() {
-  const { baseline,presets,error,init,transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation } = useCitta();
+  const { baseline,presets,error,initLab,transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation } = useCitta();
   const [playing, setPlaying] = useState(false);
   const ready = useClientReady();
   const prior=transitions.at(-2)?.current;
@@ -55,9 +55,9 @@ export function MindLab() {
     const timer = window.setInterval(() => step(), 1150 / settings.speed);
     return () => window.clearInterval(timer);
   }, [playing, settings.speed, step]);
-  if(!state || !presets)return <div className="page"><h1>Live Mind Lab</h1>{error?<button className="button secondary" onClick={init}>Retry</button>:<p className="waiting">Loading state...</p>}</div>;
+  if(!state || !presets)return <div className="page"><h1>Live Mind Lab</h1>{error?<button className="button secondary" onClick={initLab}>Retry</button>:<p className="waiting">Loading state...</p>}</div>;
   return <div className="page">
-    <PageIntro label="CITTA SMALL" title="Live Mind Lab">Inspect how a temporary cognitive state changes as signals arrive, persist, and decay.</PageIntro>
+    <PageIntro label="CITTA Medium v15" title="Live Mind Lab">Inspect how a temporary cognitive state changes as signals arrive, persist, and decay.</PageIntro>
     <div className="split mind-layout">
       <div className="stack"><MindVisual state={state}/><section className="panel mind-trajectory"><h2>Affect trajectory</h2><AffectChart transitions={transitions}/></section></div>
       <div className="stack">

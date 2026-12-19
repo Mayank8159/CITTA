@@ -21,18 +21,32 @@ export type Transition = {
 export type ChatRequest = {
   session_id: string;
   message: string;
-  previous_state: CognitiveState;
+  previous_state: Pick<CognitiveState, "step">;
   variant: number;
   persistence: number;
+};
+export type Scores = Partial<EmotionVector>;
+export type Levels = Partial<Record<Emotion, "low" | "moderate" | "high">>;
+export type Routing = {
+  intent?: string;
+  decision?: string;
+  language?: string;
+  style?: string;
+  style_source?: string;
+  alternate?: boolean;
 };
 export type ChatResponse = {
   response_id: string;
   transition_id: number;
   response: string;
-  user_emotion: Partial<EmotionVector>;
-  state: EmotionVector;
+  user_emotion?: Scores;
+  response_emotion?: Scores;
+  response_emotion_levels?: Levels;
+  state?: Scores;
+  quiz?: { question?: string };
+  alternate?: boolean;
   action: PolicyAction;
-  model_version: string; source?:string; routing?:{intent?:string}; reference?:unknown;
+  model_version: string; source?:string; routing?: Routing; reference?:unknown;
   transition: Transition;
 };
 export type FeedbackRequest = { session_id: string; response_id: string; rating: "up" | "down" };
