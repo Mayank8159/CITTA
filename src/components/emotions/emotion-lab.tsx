@@ -18,7 +18,7 @@ function AffectMap({ state }: { state: CognitiveState }) {
   </div>;
 }
 export function EmotionLab() {
-  const { baseline,presets,error,init,transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation, sessions, activeId } = useCitta();
+  const { baseline,presets,error,initLab,transitions, settings, updateSettings, stimulus, setStimulus, step, resetSimulation, sessions, activeId } = useCitta();
   const [custom, setCustom] = useState<CognitiveState["affect"] | null>(null);
   const [running, setRunning] = useState(false);
   const state = transitions.at(-1)?.current ?? baseline;
@@ -29,7 +29,7 @@ export function EmotionLab() {
     const timer = window.setInterval(() => step(custom ?? stimulus), 1150 / settings.speed);
     return () => window.clearInterval(timer);
   }, [custom, running, settings.speed, step, stimulus]);
-  if(!state || !presets || !input)return <div className="page"><h1>Emotion Lab</h1>{error?<button className="button secondary" onClick={init}>Retry</button>:<p className="waiting">Loading state...</p>}</div>;
+  if(!state || !presets || !input)return <div className="page"><h1>Emotion Lab</h1>{error?<button className="button secondary" onClick={initLab}>Retry</button>:<p className="waiting">Loading state...</p>}</div>;
   return <div className="page">
     <PageIntro label="BOUNDED AFFECT SIMULATION" title="Emotion Lab">Adjust the incoming signal and watch six simulated affect dimensions evolve over time.</PageIntro>
     <div className="split">

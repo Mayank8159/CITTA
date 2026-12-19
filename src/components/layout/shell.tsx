@@ -23,10 +23,36 @@ export function Brand() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const error=useCitta(s=>s.error);
   const theme = useCitta((s) => s.settings.theme);
   const reduced = useCitta((s) => s.settings.reducedMotion);
-  useEffect(() => { void Promise.resolve(useCitta.persist.rehydrate()).then(()=>useCitta.getState().init()); }, []);
+  useEffect(() => {
+    if(hydrated && (path==="/mind" || path==="/emotions")) useCitta.getState().initLab();
+  },[path,hydrated]);
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(useCitta.persist.rehydrate()).then(()=>{
+      if(!live) return;
+      useCitta.getState().init();
+      setHydrated(true);
+    });
+    const offline = () => useCitta.setState({status:"Offline"});
+    const check = () => {
+      if (!document.hidden && navigator.onLine) void useCitta.getState().checkConnection();
+    };
+    const timer = window.setInterval(check, 60000);
+    window.addEventListener("online",check);
+    window.addEventListener("offline",offline);
+    document.addEventListener("visibilitychange",check);
+    return () => {
+      live=false;
+      clearInterval(timer);
+      window.removeEventListener("online",check);
+      window.removeEventListener("offline",offline);
+      document.removeEventListener("visibilitychange",check);
+    };
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";

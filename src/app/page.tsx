@@ -23,7 +23,7 @@ export default function Home() {
       </div>
       <div className="hero-art"><Enso/><div className="art-label art-label-bottom"><span/> NEURAL ENSO</div></div>
     </section>
-    <div className="status-band"><div><span>CITTA Small</span></div><div><Activity size={15}/> Inspectable cognitive states</div><div><Radio size={15}/> Computational affect only</div><Link href="/research">Research context <ArrowUpRight size={14}/></Link></div>
+    <div className="status-band"><div><span>CITTA Medium v15</span></div><div><Activity size={15}/> Inspectable cognitive states</div><div><Radio size={15}/> Computational affect only</div><Link href="/research">Research context <ArrowUpRight size={14}/></Link></div>
     <section className="home-section" id="aggregates">
       <div className="section-head"><div><div className="eyebrow"><i/> THE PHILOSOPHICAL FRAMEWORK</div><h2>The five aggregates.</h2></div><p>Five Buddhist concepts, interpreted as engineering analogies for how a moment of computation comes together.</p></div>
       <AggregateCards/>

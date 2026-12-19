@@ -1,9 +1,23 @@
 import { expect, test } from "@playwright/test";
 
+test.afterEach(async ({ page }) => {
+  if (page.isClosed() || page.url()==="about:blank") return;
+  const failed = await page.evaluate(async () => {
+    const sessions = JSON.parse(localStorage.getItem("citta-small-v1") ?? "{}").state?.sessions ?? [];
+    const errors = [];
+    for(const {id} of sessions){
+      const response=await fetch("/api/citta",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({op:"delete",id})});
+      if(!response.ok && response.status!==404) errors.push(response.status);
+    }
+    return errors;
+  });
+  expect(failed).toEqual([]);
+});
+
 test("live mobile chat, isolation, regeneration, feedback and restore",async({page,browser})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto("/chat");
-  await expect(page.getByText(/CITTA small . [a-f0-9]/i)).toBeVisible();
+  await expect(page.getByRole("heading",{name:"CITTA Medium v15"})).toBeVisible();
   const box=page.getByRole("textbox",{name:"Message"});
   await box.fill("What is 7 + 5?");
   await box.press("Enter");
@@ -12,14 +26,19 @@ test("live mobile chat, isolation, regeneration, feedback and restore",async({pa
   const id=await page.evaluate(()=>JSON.parse(localStorage.getItem("citta-small-v1")!).state.activeId);
   const other=await browser.newPage();
   await other.goto(new URL("/chat",page.url()).href);
-  for(const op of ["get","delete","chat","feedback","regenerate"]){
+  for(const op of ["sessions","get","state","trace","delete","chat","feedback","regenerate"]){
     expect(await other.evaluate(async body=>(await fetch("/api/citta",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).status,{op,id})).toBe(403);
   }
   await other.close();
   await box.fill("And plus 3?");
   await box.press("Enter");
   await expect(page.locator(".assistant-message")).toHaveCount(2);
+  const regeneration=page.waitForResponse(r=>r.url().endsWith("/api/citta") && r.request().postDataJSON()?.op==="regenerate");
   await page.getByLabel("Regenerate reply").click();
+  const replaced=await regeneration;
+  expect(replaced.ok()).toBeTruthy();
+  expect(replaced.request().postDataJSON()).toMatchObject({step:1,variant:1,message:"And plus 3?"});
+  await expect(page.locator(".assistant-message")).toHaveCount(2);
   await expect(box).toBeEditable();
   await expect(page.locator(".composer").getByRole("alert")).toHaveCount(0,{timeout:2000});
   await page.getByLabel("Helpful",{exact:true}).last().click();
@@ -59,8 +78,8 @@ test("mobile drawers, architecture details, memory filters and settings work", a
   await expect(page.getByRole("dialog", { name: "Sessions" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Session history" })).toBeFocused();
-  await page.getByRole("button", { name: "State inspector" }).click();
-  await expect(page.getByRole("dialog", { name: "State inspector" })).toBeVisible();
+  await page.getByRole("button", { name: "Cognitive Insights" }).click();
+  await expect(page.getByRole("dialog", { name: "Cognitive Insights" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Architecture", exact: true }).click();
@@ -155,11 +174,11 @@ test("tablet chat keeps its inspector visible and phone chat keeps sending in re
   expect(title!.x + title!.width).toBeLessThan(artwork!.x);
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Chat", exact: true }).click();
-  await expect(page.getByRole("complementary", { name: "Cognitive state" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Cognitive Insights" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Session history" })).toBeVisible();
 
   await page.setViewportSize({ width: 360, height: 540 });
-  await expect(page.getByRole("button", { name: "State inspector" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cognitive Insights" })).toBeVisible();
   const message = page.getByRole("textbox", { name: "Message" });
   const send = page.getByRole("button", { name: "Send message" });
   await expect(send).toBeInViewport({ ratio: 1 });
@@ -195,4 +214,78 @@ test("the Devanagari name appears in navigation, metadata, and chat", async ({ p
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.locator(".assistant-brand[lang='sa-Deva']")).toHaveText("चित्त");
   await expect(page.locator(".assistant-message")).toBeVisible();
+});
+
+test("Medium model, live estimates, practice, timeline and conflict recovery",async({page},info)=>{
+  await page.setViewportSize({width:1360,height:900});
+  await page.goto("/chat");
+  await expect(page.getByRole("heading",{name:"CITTA Medium v15"})).toBeVisible();
+  await expect(page.locator(".connection")).toContainText("Online");
+  const box=page.getByRole("textbox",{name:"Message"});
+  const ask=async(message:string)=>{
+    await box.fill(message);
+    const sent=page.waitForResponse(r=>r.url().endsWith("/api/citta") && r.request().postDataJSON().op==="chat");
+    await box.press("Enter");
+    const response=await sent;
+    expect(response.request().headers().authorization).toBeUndefined();
+    expect(response.status()).toBe(200);
+    await expect(box).toHaveValue("");
+    return response.json();
+  };
+  const first=await ask("I'm worried. Help me plan my day.");
+  await expect(page.getByText("Gentle response")).toBeVisible();
+  const orb=page.locator(".tone-orb");
+  const previous=await orb.getAttribute("style");
+  const lesson=await ask("नालंदा");
+  await expect(orb).not.toHaveAttribute("style",previous!);
+  await expect(page.locator(".assistant-message").last()).toContainText(lesson.response);
+  const analysis=page.locator(".analysis").last();
+  await analysis.locator("button").first().click();
+  await expect(analysis.getByRole("meter")).toHaveCount(6);
+  for(const [key,value] of Object.entries<number>(lesson.response_emotion)){
+    await expect(analysis.getByRole("meter",{name:key,exact:true})).toHaveAttribute("aria-valuenow",String(Number((100*value).toFixed(2))));
+  }
+  const inspector=page.locator(".chat-inspector");
+  await inspector.getByRole("combobox").selectOption("0");
+  await inspector.getByRole("tab",{name:"Your Emotional Tone"}).click();
+  await expect(inspector.getByRole("meter",{name:"joy"})).toHaveAttribute("aria-valuenow",String(Number((first.user_emotion.joy*100).toFixed(2))));
+  await inspector.getByRole("tab",{name:"Cognitive State"}).click();
+  await expect(inspector.getByRole("meter",{name:"Valence"})).toBeVisible();
+  await inspector.getByText("Session trace").click();
+  await expect(inspector.locator("pre")).toContainText("step");
+  await inspector.getByText("Session trace").click();
+  await inspector.getByText("Emotional timeline").click();
+  await inspector.getByRole("checkbox").check();
+  await inspector.locator(".tone-legend button").first().click();
+  await expect(inspector.locator(".recharts-surface").first()).toBeVisible();
+  await page.screenshot({path:info.outputPath("insights.png")});
+  await page.getByLabel("Refresh sessions").click();
+  await expect(box).toBeEditable();
+  await expect(page.locator(".composer [role=alert]")).toHaveCount(0);
+  await ask("Quiz me");
+  await expect(page.getByText("Enter a short answer")).toBeVisible();
+  await ask("Bihar");
+  await expect(page.locator(".assistant-message").last()).toContainText("बिहार");
+  await page.reload();
+  await expect(page.locator(".analysis")).toHaveCount(4);
+  await page.setViewportSize({width:320,height:640});
+  await page.getByRole("button",{name:"Cognitive Insights"}).click();
+  const drawer=page.getByRole("dialog");
+  await expect(drawer.getByRole("meter")).toHaveCount(6);
+  expect(await drawer.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+
+  // Make exactly one stale request and check that the client reads back the saved session.
+  const operations:string[]=[];
+  await page.route("**/api/citta",async route=>{
+    const data=route.request().postDataJSON();
+    operations.push(data.op);
+    if(data.op==="chat") await route.continue({postData:JSON.stringify({...data,step:0})});
+    else await route.continue();
+  });
+  await box.fill("Hello");
+  await box.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Conversation changed");
+  expect(operations.filter(op=>["chat","state","get"].includes(op))).toEqual(["chat","state","get"]);
+  await expect(page.locator(".assistant-message")).toHaveCount(4);
 });
