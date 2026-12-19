@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
-  fullyParallel: true,
-  workers: 2,
+  // These tests share a live Lambda deployment and perform real writes.
+  workers: 1,
   timeout: 180_000,
   expect: { timeout: 60000 },
   use: {

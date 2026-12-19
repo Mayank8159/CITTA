@@ -288,4 +288,26 @@ test("Medium model, live estimates, practice, timeline and conflict recovery",as
   await expect(page.locator(".composer").getByRole("alert")).toContainText("Conversation changed");
   expect(operations.filter(op=>["chat","state","get"].includes(op))).toEqual(["chat","state","get"]);
   await expect(page.locator(".assistant-message")).toHaveCount(4);
+  await page.unrouteAll();
+
+  // Lose a successful response after the real write, leaving cookies and history intact.
+  const requests:string[]=[];
+  page.on("request",r=>{
+    if(r.url().endsWith("/api/citta")) requests.push(r.postDataJSON().op);
+  });
+  await page.evaluate(()=>{
+    const original=window.fetch;
+    window.fetch=async (input,init)=>{
+      const result=await original(input,init);
+      if(input==="/api/citta" && typeof init?.body==="string" && JSON.parse(init.body).op==="chat" && result.ok){
+        await result.text();
+        throw new TypeError("Lost connection");
+      }
+      return result;
+    };
+  });
+  await box.fill("Tell me more");
+  await box.press("Enter");
+  await expect(page.locator(".assistant-message")).toHaveCount(5);
+  expect(requests.filter(op=>["chat","get"].includes(op))).toEqual(["chat","get"]);
 });
