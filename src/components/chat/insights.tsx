@@ -1,6 +1,6 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { ChartNoAxesCombined } from "lucide-react";
+import { Activity, Info } from "lucide-react";
 import { Valence } from "@/components/emotions/affect";
 import { api } from "@/lib/citta-service";
 import { dominant } from "@/lib/tone";
@@ -36,7 +36,7 @@ export function Insights({session}:{session?:Session}) {
   const top=dominant(reply?.response_emotion);
   const scores={user:reply?.user_emotion,response:reply?.response_emotion,state:reply?.state ?? current?.affect};
   return <div className="inspector stack">
-    <div className="insight-title"><ChartNoAxesCombined size={18}/> Cognitive Insights</div>
+    <h2 className="insight-title"><Activity size={19}/> Cognitive Insights</h2>
     {turns.length ? <>
       <label className="field">Inspect a turn
         <select value={index} onChange={e=>select(Number(e.target.value)===turns.length-1?-1:Number(e.target.value))}>
@@ -67,7 +67,14 @@ export function Insights({session}:{session?:Session}) {
         {timeline && <Timeline turns={turns} view={view}/>}
       </details>
       <p className="chat-small muted">{[reply?.source,reply?.routing?.intent,reply?.model_version].filter(Boolean).join(" · ")}</p>
-    </> : <p className="muted">Send a message to compare your tone, CITTA’s response and the simulated cognitive state.</p>}
-    <p className="muted chat-small">{disclaimer}</p>
+    </> : <div className="insights-empty">
+      <svg viewBox="0 0 186 62" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        {[2,4,2,6,8,4,10,18,12,6,14,28,20,10,16,38,56,32,14,8,24,36,22,14,8,12,18,10,4,6,4,2,2].map((height,i)=>
+          <path key={i} d={`M${13+i*5} ${31-height/2}v${height}`} opacity={1-Math.abs(i-16)/20}/>)}
+      </svg>
+      <h3>No insights yet</h3>
+      <p>Send a message to see your tone, CITTA’s response tone, and the simulated cognitive state.</p>
+    </div>}
+    <p className="insight-note"><Info size={15}/>{disclaimer}</p>
   </div>;
 }

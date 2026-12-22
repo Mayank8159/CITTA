@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 export async function api<T>(op:string, fields:object={}):Promise<T>{
   const response=await fetch("/api/citta",{method:"POST",headers:{"Content-Type":"application/json"},
-    signal:AbortSignal.timeout(28000),body:JSON.stringify({...fields,op})}).catch(error=>{throw new ApiError(error.name==="TimeoutError"?504:503)});
+    signal:AbortSignal.timeout(op==="v2Metrics"||op==="v2Complete"?55000:28000),body:JSON.stringify({...fields,op})}).catch(error=>{throw new ApiError(error.name==="TimeoutError"?504:503)});
   if(!response.ok) throw new ApiError(response.status);
   return response.json().catch(()=>{throw new ApiError(502)});
 }

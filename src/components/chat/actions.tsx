@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, Copy, ExternalLink, RotateCcw, Square, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
+import { BookOpen, ChevronDown, Copy, ExternalLink, RotateCcw, Square, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
 import { useClientReady } from "@/hooks/use-motion";
 import { useCitta } from "@/store/citta-store";
 import type { ChatResponse, ChatTurn } from "@/types/citta";
@@ -54,7 +54,7 @@ const subjects = ["Who was Ashoka?", "What is Hinduism?", "What is Buddhism?", "
   "What are the continents?", "What is photosynthesis?", "2 + 3 * 4", "What is the capital of India?", "Help me plan my day.", "नालंदा"];
 const languages = [["Explain in Hindi","in Hindi"],["Explain in Hinglish","in Hinglish"],["Explain in English","in English"],["हिंदी में","हिंदी में"]];
 export function Learn({choose,disabled}:{choose:(value:string)=>void;disabled:boolean}) {
-  return <label className="learn-select" title="Lessons and language commands"><BookOpen size={18}/>
+  return <label className="learn-select" title="Lessons and language commands"><BookOpen size={16}/> Lessons &amp; languages <ChevronDown size={14}/>
     <select aria-label="Lessons and language commands" disabled={disabled} value="" onChange={e=>choose(e.target.value)}>
       <option value="" disabled>Choose a prompt</option>
       <optgroup label="Try a lesson">{subjects.map(item=><option key={item}>{item}</option>)}</optgroup>
