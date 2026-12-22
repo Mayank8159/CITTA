@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Menu, Settings2 } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Settings2, Sun } from "lucide-react";
 import { siteName } from "@/lib/brand";
 import { useCitta } from "@/store/citta-store";
 import { Drawer } from "@/components/ui/primitives";
@@ -43,7 +43,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (!hydrated || path!=="/chat") return;
     const offline = () => useCitta.setState({status:"Offline"});
     const check = () => {
-      if (!document.hidden && navigator.onLine) void useCitta.getState().checkConnection();
+      if (!document.hidden && navigator.onLine && !["v2","v3"].includes(localStorage.getItem("citta-model")??"")) void useCitta.getState().checkConnection();
     };
     if (navigator.onLine) check();
     else offline();
@@ -64,16 +64,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [theme, reduced]);
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="topbar"><div className="topbar-inner">
+    <header className={path === "/chat" ? "topbar chat-header" : "topbar"}><div className="topbar-inner">
       <Brand/>
       <nav className="desktop-nav" aria-label="Main navigation">
         {navigation.map(([label, href]) => <Link key={href} href={href} className={tabletRoutes.has(href) ? "tablet-link" : undefined} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
       </nav>
       <div className="header-actions">
+        {path === "/chat" && <button className="icon-button" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={() => useCitta.getState().updateSettings({theme: theme === "dark" ? "light" : "dark"})}>
+          {theme === "dark" ? <Sun size={18}/> : <Moon size={18}/>}
+        </button>}
         <Link className="icon-button" href="/settings" aria-label="Settings" aria-current={path === "/settings" ? "page" : undefined}><Settings2 size={17}/></Link>
-        <Link className="button small header-cta" href="/chat" aria-current={path === "/chat" ? "page" : undefined}>
+        {path !== "/chat" && <Link className="button small header-cta" href="/chat">
           <span className="header-cta-full">Open workspace</span><span className="header-cta-short">Chat</span><ArrowUpRight size={14}/>
-        </Link>
+        </Link>}
         <div className="mobile-nav"><Drawer title="Navigation" open={menuOpen} onOpenChange={setMenuOpen} trigger={<button className="icon-button" aria-label="Open navigation"><Menu size={21}/></button>}>
           <nav className="drawer-nav" aria-label="Mobile navigation">{navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? "page" : undefined}>{label}</Link>)}<Link href="/settings" onClick={() => setMenuOpen(false)}>Settings</Link></nav>
         </Drawer></div>

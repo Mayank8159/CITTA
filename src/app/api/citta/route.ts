@@ -11,12 +11,37 @@ export async function POST(req: NextRequest) {
       req.headers.get("sec-fetch-site") !== "same-origin") return fail(403);
   const token = process.env.CITTA_API_TOKEN?.trim();
   const base = process.env.CITTA_API_URL?.trim().replace(/\/+$/, "") || "https://rkhz7cngr0.execute-api.ap-southeast-2.amazonaws.com";
-  if (!token) return fail(503);
   const raw = await req.text();
   if (raw.length > 16000) return fail(422);
   const input = await Promise.resolve().then(()=>JSON.parse(raw)).catch(()=>null);
   if (!input) return fail(422);
   const {op,id,message,step,variant,persistence,response_id,rating,steps,weights,stimulus} = input;
+  if (op==="v2Complete" || op==="v2Chat" || op==="v2Sim" || op==="v2Metrics"){
+    const server=process.env.CITTA_V2_URL?.trim().replace(/\/+$/,"");
+    const secret=process.env.CITTA_V2_TOKEN?.trim();
+    if(!server || !secret)return fail(503);
+    const prompt=(v:unknown)=>typeof v==="string" && !!v.trim() && v.length<=2000;
+    if((op==="v2Complete" || op==="v2Chat") && !prompt(message))return fail(422);
+    if(op==="v2Chat" && input.history!==undefined && (!Array.isArray(input.history) || input.history.length>5 || !input.history.every(prompt)))return fail(422);
+    if(op==="v2Sim" && ![input.signal,input.prior??0].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))return fail(422);
+    const route=op==="v2Complete"?"/v2/complete":op==="v2Chat"?"/v2/chat":op==="v2Sim"?"/v2/simulate":"/v2/model";
+    const payload=op==="v2Complete"?{message}:op==="v2Chat"?{message,subject:input.subject,previous:input.previous,history:input.history,private_documents:false,memory:false}:{signal:input.signal,prior:input.prior};
+    try{
+      const modelRead=op==="v2Metrics" || op==="v2Complete";
+      const invoke=(ms:number)=>fetch(server+route,{method:op==="v2Metrics"?"GET":"POST",body:op==="v2Metrics"?undefined:JSON.stringify(payload),
+        cache:"no-store",redirect:"error",signal:AbortSignal.timeout(ms),
+        headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"}});
+      let r=await invoke(modelRead?31000:24000);
+      // Retry only stateless model reads after a cold-start failure.
+      if(modelRead && [500,502,503,504].includes(r.status)){
+        await r.body?.cancel();
+        r=await invoke(20000);
+      }
+      if(!r.ok)return fail(r.status);
+      return NextResponse.json(await r.json(),{headers:{"Cache-Control":"private, no-store"}});
+    }catch(e){return fail(e instanceof Error && e.name==="TimeoutError"?504:502)}
+  }
+  if (!token) return fail(503);
   const secure = req.nextUrl.protocol === "https:";
   const name = (key:string) => (secure ? "__Host-" : "") + "citta-" + key;
   const sign = (key:string) => createHmac("sha256",token).update("session:"+key).digest("hex");

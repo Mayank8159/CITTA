@@ -1,11 +1,14 @@
 "use client";
 
+import { LargeV3 } from "./large-v3";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowUp, ArrowUpRight, GraduationCap, History, MessageSquare, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { LargeV2Lab } from "@/components/cognition/large-v2-lab";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Activity, ArrowDown, ArrowUp, ArrowUpRight, BookOpen, ChevronDown, GraduationCap, History, MessageSquare, MessagesSquare, PanelLeft, PanelRight, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Analysis, Orb, type Phase } from "./tone";
 import { Actions, FollowUps, Learn } from "./actions";
+import { Welcome } from "./welcome";
 import { Insights } from "./insights";
 import { badges } from "@/lib/tone";
 import { Confirm, Drawer } from "@/components/ui/primitives";
@@ -17,17 +20,38 @@ import { useCitta } from "@/store/citta-store";
 import { useMotionAllowed } from "@/hooks/use-motion";
 import type { ChatTurn } from "@/types/citta";
 
-const prompts = [`How does ${siteName} work?`, "I'm worried. Help me plan my day.", "नालंदा", "What is photosynthesis?"];
-
 function Sidebar({ close }: { close?: () => void }) {
   const { sessions, activeId, newSession, selectSession, busy, syncSessions } = useCitta();
-  return <div className="chat-sidebar-inner stack">
-    <button disabled={busy} className="button primary" onClick={() => { newSession(); close?.(); }}><Plus size={17}/> New conversation</button>
-    <div className="cluster"><span className="label">Session history</span>{!!sessions.length && <button disabled={busy} className="icon-button" onClick={syncSessions} aria-label="Refresh sessions" title="Refresh sessions"><RefreshCw size={14}/></button>}</div>
-    {sessions.length ? <div className="session-list">{sessions.map((session) =>
-      <button disabled={busy} key={session.id} aria-pressed={session.id === activeId} title={session.title} onClick={() => { selectSession(session.id); close?.(); }}><MessageSquare size={15}/><span>{session.title}</span></button>
-    )}</div> : <p className="muted chat-small">Your conversations will appear here.</p>}
-    <div className="chat-sidebar-links"><Link href="/mind"><Activity size={16}/> Mind Lab <ArrowUpRight size={13}/></Link><Link href="/settings"><Settings2 size={16}/> Settings <ArrowUpRight size={13}/></Link></div>
+  const [query, setQuery] = useState("");
+  const matches = sessions.filter(s => (s.title || "New conversation").toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="chat-sidebar-inner">
+    <button disabled={busy} className="button primary" onClick={() => { newSession(); setQuery(""); close?.(); }}>
+      <Plus size={18}/> New conversation
+    </button>
+    <div className="history-header">
+      <h2>Session history</h2>
+      <button disabled={busy} className="icon-button" onClick={syncSessions} aria-label="Refresh sessions" title="Refresh sessions"><RefreshCw size={15}/></button>
+    </div>
+    {(sessions.length > 4 || query) && <label className="history-search">
+      <Search size={15}/>
+      <input type="search" aria-label="Search history" placeholder="Search history" value={query} onChange={e => setQuery(e.target.value)}/>
+    </label>}
+    {sessions.length ? <div className="session-list">
+      {matches.map(session =>
+        <button disabled={busy} key={session.id} aria-pressed={session.id === activeId} title={session.title} onClick={() => { selectSession(session.id); close?.(); }}>
+          <MessageSquare size={15}/><span>{session.title || "New conversation"}</span>
+        </button>
+      )}
+      {!matches.length && <p className="muted chat-small">No matching conversations</p>}
+    </div> : <div className="history-empty">
+      <MessagesSquare size={28} strokeWidth={1.4}/>
+      <p>No conversations yet</p>
+      <span>Your chats will appear here.</span>
+    </div>}
+    <div className="chat-sidebar-links">
+      <Link href="/mind"><Activity size={17}/> Mind Lab <ArrowUpRight size={14}/></Link>
+      <Link href="/learning"><BookOpen size={17}/> Learning <ArrowUpRight size={14}/></Link>
+    </div>
   </div>;
 }
 function Turn({turn,sessionId,regenerate,animate}:{turn:ChatTurn;sessionId:string;regenerate?:()=>void;animate:boolean}) {
@@ -35,12 +59,12 @@ function Turn({turn,sessionId,regenerate,animate}:{turn:ChatTurn;sessionId:strin
   const quiz=reply?.quiz?.question;
   const labels=reply?badges(reply):[];
   return <article className="chat-turn">
-    <div className="user-message"><span className="label">You</span><p>{turn.message}</p></div>
+    <div className="user-message"><span className="sr-only">You</span><p>{turn.message}</p></div>
     {reply && <motion.div initial={animate?{opacity:.25,y:4}:false} animate={{opacity:1,y:0}} className="assistant-message">
       <div className="assistant-heading"><span className="brand-mark" aria-hidden="true"/><span className="assistant-brand" lang="sa-Deva">{siteName}</span>
         {labels.length>0 && <span className="chat-small muted">{labels.join(" · ")}</span>}
       </div>
-      <div className={quiz?"quiz-card":undefined} lang={reply.routing?.language==="hi"?"hi":undefined}>
+      <div className={quiz?"reply-body quiz-card":"reply-body"} lang={reply.routing?.language==="hi"?"hi":undefined}>
         {quiz && <div className="eyebrow"><GraduationCap size={16}/> Recall practice</div>}
         <Markdown skipHtml disallowedElements={["img"]} rehypePlugins={[highlight]}>{quiz || reply.response}</Markdown>
       </div>
@@ -51,15 +75,46 @@ function Turn({turn,sessionId,regenerate,animate}:{turn:ChatTurn;sessionId:strin
 }
 
 export function ChatWorkspace() {
+  const [model,setModel]=useState("medium");
+  const [seenV3,viewV3]=useState(false);
+  const [visited,visit]=useState(false);
+  useEffect(()=>{
+    const saved=localStorage.getItem("citta-model");
+    if(saved==="v2"||saved==="v3") queueMicrotask(()=>{setModel(saved);if(saved==="v3")viewV3(true);else visit(true)});
+  },[]);
+  const selector=<div className="chat-model"><select className="model-picker" aria-label="AI model" value={model} onChange={e=>{
+    localStorage.setItem("citta-model",e.target.value);
+    if(e.target.value==="medium")void useCitta.getState().checkConnection();
+    setModel(e.target.value);
+    if(e.target.value==="v3")viewV3(true);
+    if(e.target.value==="v2")visit(true);
+  }}>
+    <option disabled>CITTA Nano · unavailable</option>
+    <option disabled>CITTA Small · unavailable</option>
+    <option value="medium">CITTA Medium v15</option>
+    <option disabled>CITTA Large V1 · unavailable</option>
+    <option value="v2">CITTA Large V2 · Experimental</option>
+    <option value="v3">CITTA Large V3</option>
+  </select><ChevronDown size={15} aria-hidden="true"/></div>;
+  return <>
+    <div hidden={model!=="medium"}><Medium selector={model==="medium" && selector}/></div>
+    {visited && <div hidden={model!=="v2"} className="page stack v2-page"><h1 className="sr-only">CITTA Large V2</h1>{model==="v2" && selector}<LargeV2Lab chat/></div>}
+    {seenV3 && <div hidden={model!=="v3"} className="page stack v2-page"><h1 className="sr-only">CITTA Large V3</h1>{model==="v3" && selector}<LargeV3/></div>}
+  </>;
+}
+
+function Medium({selector}:{selector:React.ReactNode}) {
   const {activeId,sessions,send,regenerate,clearSession,settings,busy,error,status,model,version,stale,selectSession}=useCitta();
   const session=sessions.find(s=>s.id===activeId);
   const last=session?.turns.at(-1)?.reply;
   const [draft,setDraft]=useState("");
   const [historyOpen,setHistoryOpen]=useState(false);
+  const [sidebar,setSidebar]=useState(true);
   const [insights,setInsights]=useState(true);
-  const [pending,setPending]=useState("");
+  const [pending,setPending]=useState<{text:string;retry:boolean} | null>(null);
   const [responding,setResponding]=useState("");
-  const bottom=useRef<HTMLDivElement>(null);
+  const [showLatest, setShowLatest] = useState(false);
+  const stream=useRef<HTMLDivElement>(null);
   const composer=useRef<HTMLTextAreaElement>(null);
   const allowMotion=useMotionAllowed();
   const needsRefresh=!!activeId && stale.includes(activeId);
@@ -69,69 +124,116 @@ export function ChatWorkspace() {
     const timer=setTimeout(()=>setResponding(""),800);
     return ()=>clearTimeout(timer);
   },[responding]);
-  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest",behavior:"instant"})},[last?.response_id,pending]);
+  const visible = Boolean(selector);
+  useLayoutEffect(() => {
+    const log = stream.current;
+    if (!log || !visible) return;
+    // Keep the beginning of a long answer in view when the reply arrives.
+    const answer = !pending && last && log.querySelector("article:last-of-type .assistant-message");
+    log.scrollTop = answer ? log.scrollTop + answer.getBoundingClientRect().top - log.getBoundingClientRect().top - 16
+      : pending || last ? log.scrollHeight : 0;
+  }, [activeId, last, pending, visible]);
+  useEffect(() => {
+    const log = stream.current;
+    if (!log || !visible) return;
+    const update = () => setShowLatest(log.scrollHeight - log.clientHeight - log.scrollTop > 90);
+    const observer = new ResizeObserver(update);
+    observer.observe(log);
+    log.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      log.removeEventListener("scroll", update);
+    };
+  }, [visible, last, pending]);
+  useLayoutEffect(() => {
+    const field = composer.current;
+    if (!field || !visible) return;
+    const resize = () => {
+      field.style.height = "auto";
+      field.style.height = field.scrollHeight + "px";
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [draft, visible, sidebar, insights]);
   function prepare(text:string){
     setDraft(text);
     composer.current?.focus();
   }
   async function submit(text:string, retry=false) {
     if(busy || !text.trim() || needsRefresh) return;
-    setPending(retry?"Regenerating…":text);
+    const fromComposer = !retry && text === draft;
+    setPending({ text, retry });
+    if (fromComposer) setDraft("");
     try {
       if(retry && session && last) await regenerate(session.id,last.response_id);
       else await send(text,session?.id);
       const current=useCitta.getState();
       setResponding(current.sessions.find(s=>s.id===current.activeId)?.turns.at(-1)?.reply?.response_id??"");
-      if(!retry && text===draft)setDraft("");
-    } catch { /* The store presents errors and reconciles uncertain writes. */ }
-    finally {setPending("")}
+    } catch {
+      if (fromComposer) setDraft(text);
+    } finally {
+      setPending(null);
+    }
   }
   function onSubmit(e:FormEvent) {
     e.preventDefault();
     void submit(draft);
   }
-  return <div className={"chat-layout"+(insights?"":" insights-hidden")}>
+  return <div className={"chat-layout"+(insights?"":" insights-hidden")+(sidebar?"":" sidebar-hidden")}>
     <aside className="chat-sidebar" aria-label="Sessions"><Sidebar/></aside>
     <section className="chat-main" aria-labelledby="chat-title">
       <div className="chat-toolbar">
         <div className="model-info">
-          <Orb phase={phase} values={last?.response_emotion}/>
-          <div><h1 id="chat-title">{model}</h1><div className="connection" role="status" title={version} data-status={status}>
-            <i/>{status}{version && <span>{version}</span>}
-          </div></div>
-        </div>
-        <div className="cluster chat-toolbar-actions">
+          <button className="icon-button sidebar-toggle" title="Session history" aria-label="Session history" aria-expanded={sidebar} onClick={()=>setSidebar(!sidebar)}><PanelLeft size={18}/></button>
           <div className="chat-drawer"><Drawer title="Sessions" side="left" open={historyOpen} onOpenChange={setHistoryOpen} trigger={<button className="icon-button" aria-label="Session history" title="Session history"><History size={19}/></button>}><Sidebar close={()=>setHistoryOpen(false)}/></Drawer></div>
-          <div className="chat-drawer chat-drawer-inspector"><Drawer title="Cognitive Insights" trigger={<button className="icon-button" aria-label="Cognitive Insights" title="Cognitive Insights"><Activity size={19}/></button>}><Insights session={session}/></Drawer></div>
-          <button className="icon-button insight-toggle" title="Cognitive Insights" aria-label="Cognitive Insights" aria-expanded={insights} onClick={()=>setInsights(!insights)}><Activity size={19}/></button>
+          <Orb phase={phase} values={last?.response_emotion}/>
+          <h1 id="chat-title" className="sr-only">{model}</h1>
+          <div className="model-status">
+            {selector}
+            <div className="connection" role="status" title={version || status} data-status={status}>
+              <i/>{status}
+            </div>
+          </div>
+        </div>
+        <div className="chat-toolbar-actions">
           {session && <Confirm title="Clear this conversation?" description="This removes the conversation from the server." action={()=>clearSession(session.id)} trigger={<button className="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled={busy}><Trash2 size={17}/></button>}/>}
+          <div className="chat-drawer-inspector"><Drawer title="Cognitive Insights" trigger={<button className="icon-button" aria-label="Cognitive Insights" title="Cognitive Insights"><Activity size={19}/></button>}><Insights session={session}/></Drawer></div>
+          <button className="icon-button insight-toggle" title="Cognitive Insights" aria-label="Cognitive Insights" aria-expanded={insights} onClick={()=>setInsights(!insights)}><PanelRight size={18}/></button>
         </div>
       </div>
-      <div className="chat-stream" role="log" aria-label="Messages">
-        {!session?.turns.length && !pending && !busy && <div className="chat-empty">
-          <div className="brand-mark" aria-hidden="true"/><h2>What’s on your mind?</h2>
-          <p>Try a lesson, ask a question or plan your day.</p>
-          <div className="cluster">{prompts.map(prompt=><button className="button secondary" key={prompt} onClick={()=>prepare(prompt)}>{prompt}</button>)}</div>
-          <p className="chat-small">Selected topics support English, Hindi and Hinglish.</p>
-        </div>}
+      <div ref={stream} className="chat-stream" role="log" aria-label="Messages">
+        {!session?.turns.length && !pending && !busy && <Welcome prepare={prepare}/>}
         {session?.turns.map((turn,index)=>
           <Turn key={turn.reply?.response_id??turn.id} turn={turn} sessionId={session.id}
             animate={allowMotion && settings.typing && responding===turn.reply?.response_id}
             regenerate={index===session.turns.length-1?()=>void submit(turn.message,true):undefined}/>)}
-        {pending && <div className="waiting" role="status"><span>{pending}</span><p><i/> Waiting for {model}…</p></div>}
+        {pending && <div className="chat-turn" role="status">
+          {!pending.retry && <div className="user-message"><p>{pending.text}</p></div>}
+          <div className="waiting"><i/>{pending.retry ? "Regenerating reply…" : "Thinking…"}</div>
+        </div>}
         {busy && !pending && <span role="status" className="muted chat-small">Syncing…</span>}
         {session && !pending && <FollowUps turns={session.turns} disabled={busy || needsRefresh} send={text=>void submit(text)} focus={()=>composer.current?.focus()}/>}
-        <div ref={bottom}/>
       </div>
       <form className="composer" onSubmit={onSubmit}>
+        {showLatest && last && <button type="button" className="icon-button jump-latest" aria-label="Jump to latest message"
+          onClick={() => stream.current?.scrollTo({ top: stream.current.scrollHeight, behavior: allowMotion ? "smooth" : "instant" })}>
+          <ArrowDown size={18}/>
+        </button>}
         {error && <p role="alert">{error}</p>}
         {needsRefresh && <button type="button" className="text-link" disabled={busy} onClick={()=>selectSession(activeId)}>Refresh conversation</button>}
-        <div><Learn choose={prepare} disabled={busy}/><textarea readOnly={busy} ref={composer} aria-label="Message" placeholder="Enter a message…" value={draft} maxLength={2000} rows={2}
-          onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{
-            if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}
-          }}/>
-          <button className="button primary" aria-label="Send message" disabled={busy || needsRefresh || !draft.trim()}><ArrowUp size={19}/></button></div>
-        <p>Lessons &amp; languages · Enter to send · Shift+Enter for a new line</p>
+        <div className="message-box">
+          <textarea readOnly={busy} ref={composer} aria-label="Message" placeholder="Message CITTA…" value={draft} maxLength={2000} rows={1}
+            onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{
+              if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}
+            }}/>
+          <div className="composer-tools">
+            <Learn choose={prepare} disabled={busy}/>
+            <span className="draft-count" aria-live="polite">{draft.length >= 1800 && draft.length + " / 2000"}</span>
+            <button className="send-button" aria-label="Send message" title="Send message" disabled={busy || needsRefresh || !draft.trim()}><ArrowUp size={21} strokeWidth={2.3}/></button>
+          </div>
+        </div>
+        <p className="composer-hint"><kbd>Enter</kbd> to send <span>·</span> <kbd>Shift + Enter</kbd> for a new line</p>
       </form>
     </section>
     {insights && <aside className="chat-inspector" aria-label="Cognitive Insights"><Insights key={activeId} session={session}/></aside>}

@@ -1,3 +1,5 @@
+import { V3Report } from "@/components/cognition/v3-report";
+import { LargeV2Lab } from "@/components/cognition/large-v2-lab";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -16,6 +18,8 @@ const readings = [
 export default function ResearchPage() {
   return <div className="page">
     <PageIntro label="PROJECT AND RESEARCH" title="A mind in moments.">Cognitive Intelligence through Transient Thought Architecture is an experiment in making changes in computational state visible and testable.</PageIntro>
+    <V3Report/>
+    {process.env.CITTA_V2_URL && process.env.CITTA_V2_TOKEN && <LargeV2Lab/>}
     <div className="split">
       <div className="stack">
         <section className="panel stack"><h2>Philosophical inspiration</h2><p>The name <em lang="sa-Deva">{siteName}</em> comes from <em lang="pi-Latn">citta</em>, a Pāli term for mind whose meaning varies by context. The five aggregates are a framework for analyzing experience. The project uses them as engineering analogies for inputs, feeling tone, recognition, formations, and integration.</p>
