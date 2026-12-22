@@ -53,6 +53,9 @@ test("short mobile viewport keeps the composer reachable and restores a rejected
   const field = page.getByRole("textbox", { name: "Message" });
   const send = page.getByRole("button", { name: "Send message" });
   await page.setViewportSize({ width: 320, height: 640 });
+  const prompts = page.locator(".chat-prompts button");
+  await expect(prompts).toHaveCount(4);
+  for (const prompt of await prompts.all()) await expect(prompt).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Session history" }).click();
   await expect(page.getByRole("dialog", { name: "Sessions" })).toBeVisible();
   await page.keyboard.press("Escape");
