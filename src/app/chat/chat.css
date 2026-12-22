@@ -390,3 +390,22 @@
   .tone-orb *, .waiting, .waiting i, .tone-track div { animation:none !important; }
 }
 :root[data-motion=reduced] :is(.tone-orb *, .waiting, .waiting i, .tone-track div) { animation:none !important; }
+
+.v2-switch { display:flex; gap:3px; padding:3px; border-radius:10px; background:var(--bg); }
+.v2-switch button { padding:8px 10px; font-size:13px; color:var(--muted); border-radius:8px; }
+.v2-switch [aria-pressed=true] { background:color-mix(in srgb,var(--gold) 14%,transparent); color:var(--gold); }
+.v2-insights { font-size:14px; }
+.v2-insights details > * + * { margin-top:12px; }
+.v2-insights .v2-report table { font-size:12px; }
+.v2-insights input { width:100%; accent-color:var(--gold); }
+.v2-insights h2:not(.insight-title) { font-size:23px; }
+.chat-stream .assistant-message summary { color:var(--gold); cursor:pointer; }
+@media (max-width:520px) {
+  .v2-switch button { padding:6px; font-size:12px; line-height:1.25; }
+  .composer-tools:has(.v2-switch) { gap:4px; }
+  .v2-switch + .draft-count { flex:none; max-width:40px; }
+}
+@media (max-height:600px) {
+  .message-box:has(.v2-switch) { display:block; }
+  .message-box:has(.v2-switch) textarea { margin:4px 0; padding-inline:6px; }
+}

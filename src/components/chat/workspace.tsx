@@ -2,7 +2,7 @@
 
 import { LargeV3 } from "./large-v3";
 import Link from "next/link";
-import { LargeV2Lab } from "@/components/cognition/large-v2-lab";
+import { useLargeV2, V2History, V2Insights, V2Modes, V2Replies } from "@/components/cognition/large-v2-lab";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowDown, ArrowUp, ArrowUpRight, BookOpen, ChevronDown, GraduationCap, History, MessageSquare, MessagesSquare, PanelLeft, PanelRight, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -77,48 +77,55 @@ function Turn({turn,sessionId,regenerate,animate}:{turn:ChatTurn;sessionId:strin
 export function ChatWorkspace() {
   const [model,setModel]=useState("medium");
   const [seenV3,viewV3]=useState(false);
-  const [visited,visit]=useState(false);
   useEffect(()=>{
     const saved=localStorage.getItem("citta-model");
-    if(saved==="v2"||saved==="v3") queueMicrotask(()=>{setModel(saved);if(saved==="v3")viewV3(true);else visit(true)});
+    if(saved==="v2"||saved==="v3") queueMicrotask(()=>{setModel(saved);if(saved==="v3")viewV3(true)});
   },[]);
   const selector=<div className="chat-model"><select className="model-picker" aria-label="AI model" value={model} onChange={e=>{
     localStorage.setItem("citta-model",e.target.value);
     if(e.target.value==="medium")void useCitta.getState().checkConnection();
     setModel(e.target.value);
     if(e.target.value==="v3")viewV3(true);
-    if(e.target.value==="v2")visit(true);
   }}>
     <option disabled>CITTA Nano · unavailable</option>
     <option disabled>CITTA Small · unavailable</option>
     <option value="medium">CITTA Medium v15</option>
     <option disabled>CITTA Large V1 · unavailable</option>
-    <option value="v2">CITTA Large V2 · Experimental</option>
+    <option value="v2">CITTA Large V2</option>
     <option value="v3">CITTA Large V3</option>
   </select><ChevronDown size={15} aria-hidden="true"/></div>;
   return <>
-    <div hidden={model!=="medium"}><Medium selector={model==="medium" && selector}/></div>
-    {visited && <div hidden={model!=="v2"} className="page stack v2-page"><h1 className="sr-only">CITTA Large V2</h1>{model==="v2" && selector}<LargeV2Lab chat/></div>}
+    <div hidden={model==="v3"}><ChatPanel v2={model==="v2"} selector={model!=="v3" && selector}/></div>
     {seenV3 && <div hidden={model!=="v3"} className="page stack v2-page"><h1 className="sr-only">CITTA Large V3</h1>{model==="v3" && selector}<LargeV3/></div>}
   </>;
 }
 
-function Medium({selector}:{selector:React.ReactNode}) {
-  const {activeId,sessions,send,regenerate,clearSession,settings,busy,error,status,model,version,stale,selectSession}=useCitta();
-  const session=sessions.find(s=>s.id===activeId);
+function ChatPanel({selector,v2}:{selector:React.ReactNode;v2:boolean}) {
+  const medium=useCitta();
+  const large=useLargeV2(v2);
+  const {activeId,sessions,send,regenerate,clearSession,settings,stale,selectSession}=medium;
+  const session=v2 ? undefined : sessions.find(s=>s.id===activeId);
   const last=session?.turns.at(-1)?.reply;
-  const [draft,setDraft]=useState("");
+  const latest=v2 ? large.last : last;
+  const {busy,error}=v2 ? large : medium;
+  const model=v2 ? "CITTA Large V2" : medium.model;
+  const version=v2 ? large.metrics?.version : medium.version;
+  const status=v2 ? (large.online===undefined?"Connecting":large.online?"Online":"Offline") : medium.status;
+  const [mediumDraft,setMediumDraft]=useState("");
+  const draft=v2 ? large.text : mediumDraft;
+  const setDraft=v2 ? large.setText : setMediumDraft;
   const [historyOpen,setHistoryOpen]=useState(false);
   const [sidebar,setSidebar]=useState(true);
   const [insights,setInsights]=useState(true);
-  const [pending,setPending]=useState<{text:string;retry:boolean} | null>(null);
+  const [mediumPending,setPending]=useState<{text:string;retry:boolean} | null>(null);
   const [responding,setResponding]=useState("");
   const [showLatest, setShowLatest] = useState(false);
   const stream=useRef<HTMLDivElement>(null);
   const composer=useRef<HTMLTextAreaElement>(null);
   const allowMotion=useMotionAllowed();
-  const needsRefresh=!!activeId && stale.includes(activeId);
-  const phase:Phase=error?"Error":pending?"Processing":responding?"Responding":draft?"Listening":last?"Completed":"Idle";
+  const pending=v2 ? null : mediumPending;
+  const needsRefresh=!v2 && !!activeId && stale.includes(activeId);
+  const phase:Phase=error?"Error":(pending || (v2 && busy))?"Processing":!v2 && responding?"Responding":draft?"Listening":latest?"Completed":"Idle";
   useEffect(()=>{
     if(!responding)return;
     const timer=setTimeout(()=>setResponding(""),800);
@@ -129,10 +136,10 @@ function Medium({selector}:{selector:React.ReactNode}) {
     const log = stream.current;
     if (!log || !visible) return;
     // Keep the beginning of a long answer in view when the reply arrives.
-    const answer = !pending && last && log.querySelector("article:last-of-type .assistant-message");
+    const answer = !pending && latest && log.querySelector("article:last-of-type .assistant-message");
     log.scrollTop = answer ? log.scrollTop + answer.getBoundingClientRect().top - log.getBoundingClientRect().top - 16
-      : pending || last ? log.scrollHeight : 0;
-  }, [activeId, last, pending, visible]);
+      : pending || latest ? log.scrollHeight : 0;
+  }, [latest, pending, visible, v2, large.comparison]);
   useEffect(() => {
     const log = stream.current;
     if (!log || !visible) return;
@@ -144,7 +151,7 @@ function Medium({selector}:{selector:React.ReactNode}) {
       observer.disconnect();
       log.removeEventListener("scroll", update);
     };
-  }, [visible, last, pending]);
+  }, [visible, latest, pending, v2, large.comparison]);
   useLayoutEffect(() => {
     const field = composer.current;
     if (!field || !visible) return;
@@ -178,15 +185,19 @@ function Medium({selector}:{selector:React.ReactNode}) {
   }
   function onSubmit(e:FormEvent) {
     e.preventDefault();
-    void submit(draft);
+    if(v2){
+      if(!busy && draft.trim()) void large.run(()=>large.send());
+    } else void submit(draft);
   }
+  const inspector=v2 ? <V2Insights chat={large}/> : <Insights key={activeId} session={session}/>;
+  const history=(close?:()=>void)=>v2 ? <V2History chat={large} close={close}/> : <Sidebar close={close}/>;
   return <div className={"chat-layout"+(insights?"":" insights-hidden")+(sidebar?"":" sidebar-hidden")}>
-    <aside className="chat-sidebar" aria-label="Sessions"><Sidebar/></aside>
+    <aside className="chat-sidebar" aria-label="Sessions">{history()}</aside>
     <section className="chat-main" aria-labelledby="chat-title">
       <div className="chat-toolbar">
         <div className="model-info">
           <button className="icon-button sidebar-toggle" title="Session history" aria-label="Session history" aria-expanded={sidebar} onClick={()=>setSidebar(!sidebar)}><PanelLeft size={18}/></button>
-          <div className="chat-drawer"><Drawer title="Sessions" side="left" open={historyOpen} onOpenChange={setHistoryOpen} trigger={<button className="icon-button" aria-label="Session history" title="Session history"><History size={19}/></button>}><Sidebar close={()=>setHistoryOpen(false)}/></Drawer></div>
+          <div className="chat-drawer"><Drawer title="Sessions" side="left" open={historyOpen} onOpenChange={setHistoryOpen} trigger={<button className="icon-button" aria-label="Session history" title="Session history"><History size={19}/></button>}>{history(()=>setHistoryOpen(false))}</Drawer></div>
           <Orb phase={phase} values={last?.response_emotion}/>
           <h1 id="chat-title" className="sr-only">{model}</h1>
           <div className="model-status">
@@ -197,13 +208,16 @@ function Medium({selector}:{selector:React.ReactNode}) {
           </div>
         </div>
         <div className="chat-toolbar-actions">
+          {v2 && latest && <Confirm title="Clear this conversation?" description="This removes the current V2 conversation." action={large.clear}
+            trigger={<button className="icon-button" aria-label="Clear conversation" disabled={busy}><Trash2 size={17}/></button>}/>}
           {session && <Confirm title="Clear this conversation?" description="This removes the conversation from the server." action={()=>clearSession(session.id)} trigger={<button className="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled={busy}><Trash2 size={17}/></button>}/>}
-          <div className="chat-drawer-inspector"><Drawer title="Cognitive Insights" trigger={<button className="icon-button" aria-label="Cognitive Insights" title="Cognitive Insights"><Activity size={19}/></button>}><Insights session={session}/></Drawer></div>
+          <div className="chat-drawer-inspector"><Drawer title="Cognitive Insights" trigger={<button className="icon-button" aria-label="Cognitive Insights" title="Cognitive Insights"><Activity size={19}/></button>}>{inspector}</Drawer></div>
           <button className="icon-button insight-toggle" title="Cognitive Insights" aria-label="Cognitive Insights" aria-expanded={insights} onClick={()=>setInsights(!insights)}><PanelRight size={18}/></button>
         </div>
       </div>
       <div ref={stream} className="chat-stream" role="log" aria-label="Messages">
-        {!session?.turns.length && !pending && !busy && <Welcome prepare={prepare}/>}
+        {!latest && !session?.turns.length && !pending && !busy && <Welcome prepare={prepare} mode={v2?large.mode:undefined}/>}
+        {v2 && <V2Replies chat={large}/>}
         {session?.turns.map((turn,index)=>
           <Turn key={turn.reply?.response_id??turn.id} turn={turn} sessionId={session.id}
             animate={allowMotion && settings.typing && responding===turn.reply?.response_id}
@@ -212,30 +226,30 @@ function Medium({selector}:{selector:React.ReactNode}) {
           {!pending.retry && <div className="user-message"><p>{pending.text}</p></div>}
           <div className="waiting"><i/>{pending.retry ? "Regenerating reply…" : "Thinking…"}</div>
         </div>}
-        {busy && !pending && <span role="status" className="muted chat-small">Syncing…</span>}
+        {busy && !pending && <span role="status" className="muted chat-small">{v2?"Working…":"Syncing…"}</span>}
         {session && !pending && <FollowUps turns={session.turns} disabled={busy || needsRefresh} send={text=>void submit(text)} focus={()=>composer.current?.focus()}/>}
       </div>
       <form className="composer" onSubmit={onSubmit}>
-        {showLatest && last && <button type="button" className="icon-button jump-latest" aria-label="Jump to latest message"
+        {showLatest && latest && <button type="button" className="icon-button jump-latest" aria-label="Jump to latest message"
           onClick={() => stream.current?.scrollTo({ top: stream.current.scrollHeight, behavior: allowMotion ? "smooth" : "instant" })}>
           <ArrowDown size={18}/>
         </button>}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error} {v2 && <button type="button" className="text-link" onClick={large.retry}>Retry</button>}</p>}
         {needsRefresh && <button type="button" className="text-link" disabled={busy} onClick={()=>selectSession(activeId)}>Refresh conversation</button>}
         <div className="message-box">
-          <textarea readOnly={busy} ref={composer} aria-label="Message" placeholder="Message CITTA…" value={draft} maxLength={2000} rows={1}
+          <textarea readOnly={busy} ref={composer} aria-label="Message" placeholder={v2 && large.neural?"Start a passage…":"Message CITTA…"} value={draft} maxLength={2000} rows={1}
             onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{
               if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}
             }}/>
           <div className="composer-tools">
-            <Learn choose={prepare} disabled={busy}/>
+            {v2 ? <V2Modes chat={large}/> : <Learn choose={prepare} disabled={busy}/>}
             <span className="draft-count" aria-live="polite">{draft.length >= 1800 && draft.length + " / 2000"}</span>
-            <button className="send-button" aria-label="Send message" title="Send message" disabled={busy || needsRefresh || !draft.trim()}><ArrowUp size={21} strokeWidth={2.3}/></button>
+            <button className="send-button" aria-label={v2 && large.neural?"Continue text":"Send message"} title={v2 && large.neural?"Continue text":"Send message"} disabled={busy || needsRefresh || !draft.trim()}><ArrowUp size={21} strokeWidth={2.3}/></button>
           </div>
         </div>
         <p className="composer-hint"><kbd>Enter</kbd> to send <span>·</span> <kbd>Shift + Enter</kbd> for a new line</p>
       </form>
     </section>
-    {insights && <aside className="chat-inspector" aria-label="Cognitive Insights"><Insights key={activeId} session={session}/></aside>}
+    {insights && <aside className="chat-inspector" aria-label="Cognitive Insights">{inspector}</aside>}
   </div>;
 }

@@ -1,7 +1,7 @@
-import { ArrowUpRight, CalendarDays, Languages, Orbit, Sprout } from "lucide-react";
+import { ArrowUpRight, BookOpen, Calculator, Hand, Percent, Smile, Stars, Sunrise, Trees, CalendarDays, Languages, Orbit, Sprout } from "lucide-react";
 import { siteName } from "@/lib/brand";
 
-const prompts = [
+const mediumPrompts = [
   { icon: Orbit, color: "gold", label: `How does ${siteName} work?` },
   { icon: CalendarDays, color: "violet", label: "Help me plan my day", prompt: "Help me plan my day." },
   { icon: Sprout, color: "teal", label: "What is photosynthesis?" },
@@ -50,11 +50,22 @@ const horizon = <svg className="chat-horizon" viewBox="0 0 480 148" fill="none" 
     d="M55 110H425M136 115h54m84 0h70m-138 0h50m-28 5h43m-58 5h34m-11 5h19m-27 5h12m1 5h4"/>
 </svg>;
 
-export function Welcome({ prepare }: { prepare: (text: string) => void }) {
+const icons = { neural: [BookOpen, Stars, Sunrise, Trees], hybrid: [Hand, Calculator, Smile, Percent] };
+const starters = {
+  neural: ["Once upon a time", "The stars above the valley", "In the early morning", "At the edge of the forest"],
+  hybrid: ["How are you?", "2 + 3 * 4", "I’m feeling happy", "15% of 240"],
+};
+
+export function Welcome({ prepare, mode }: { prepare: (text: string) => void; mode?: keyof typeof starters }) {
+  const prompts = mode ? mediumPrompts.map(({color},i)=>({
+    icon:icons[mode][i],color,label:starters[mode][i],prompt:undefined,detail:undefined,
+  })) : mediumPrompts;
   return <div className="chat-empty">
     {horizon}
-    <h2>What’s on your <em>mind?</em></h2>
-    <p>Ask a question, explore a topic, or plan your day.</p>
+    <h2>{mode==="neural" ? <>Start a <em>story</em></> : <>What’s on your <em>mind?</em></>}</h2>
+    <p>{mode==="neural" ? "Write a few words and CITTA will continue your text." :
+      mode==="hybrid" ? "Try a calculation, say hello, or share how you feel." :
+      "Ask a question, explore a topic, or plan your day."}</p>
     <div className="chat-prompts">
       {prompts.map(({ icon: Icon, color, label, prompt, detail }) =>
         <button key={label} onClick={() => prepare(prompt ?? label)}>

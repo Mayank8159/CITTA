@@ -71,3 +71,41 @@ test("short mobile viewport keeps the composer reachable and restores a rejected
   await expect(send).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("V2 uses the existing composer and keeps separate threads and drafts", async ({ page }) => {
+  const version = "4102755636e217d3";
+  await page.route("**/api/citta", route => {
+    const { op } = route.request().postDataJSON();
+    const replies: Record<string, unknown> = {
+      ready: { ready: true, version: "baa38725e7dc197c" },
+      v2Metrics: { version, parameters: 100000000, processed: 50000000, config: { context: 256 } },
+      v2Complete: { version, experimental: true, text: "there was a bird" },
+      v2Chat: { source: "calculator", response: "14" },
+    };
+    return route.fulfill({ json: replies[op] ?? {} });
+  });
+  const picker = page.getByLabel("AI model");
+  const field = page.locator(".chat-main .composer textarea");
+  await field.fill("Medium draft");
+  await picker.selectOption("v2");
+  await expect(page.locator(".chat-main .connection")).toHaveText("Online");
+  await expect(page.locator(".v2-page")).toHaveCount(0);
+  await page.getByText("Once upon a time").click();
+  await field.press("Enter");
+  await expect(page.getByRole("log")).toContainText("there was a bird");
+  await field.fill("Neural draft");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByText("Hybrid Assistant").click();
+  await expect(field).toHaveValue("");
+  await field.fill("2 + 3 * 4");
+  await field.press("Enter");
+  await expect(page.locator(".assistant-message")).toContainText("14");
+  await page.getByText("Neural Generation").click();
+  await expect(field).toHaveValue("Neural draft");
+  await expect(page.getByRole("log")).toContainText("there was a bird");
+  await picker.selectOption("medium");
+  await expect(field).toHaveValue("Medium draft");
+  await picker.selectOption("v2");
+  await expect(field).toHaveValue("Neural draft");
+  await expect(page.getByLabel("Continue text")).toBeInViewport({ ratio: 1 });
+});
